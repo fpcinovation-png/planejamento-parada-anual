@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gantt - Parada de Natal e Final de Ano</title>
+<style>
+  :root {
+    --bg: #eef0f2;
+    --surface: #ffffff;
+    --ink: #1b2430;
+    --muted: #5c6773;
+    --line: #d5dae0;
+    --line-strong: #aeb6c0;
+    --crit: #f2b705;
+    --crit-ink: #2a2000;
+    --grd: #b5651d;
+    --can: #2f6b8f;
+    --idt: #3e7c59;
+    --civ: #6a4c93;
+    --tst: #6b7785;
+    --lunch: #c9ced6;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12171d;
+      --surface: #1b222b;
+      --ink: #e7ebf0;
+      --muted: #9aa5b1;
+      --line: #2c3541;
+      --line-strong: #46515f;
+      --crit: #f2b705;
+      --crit-ink: #1a1400;
+      --grd: #c9792c;
+      --can: #4a8db5;
+      --idt: #54a077;
+      --civ: #8a6bb8;
+      --tst: #7f8b99;
+      --lunch: #2f3844;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 70ch; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 9px 16px;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tab:focus-visible { outline: 3px solid var(--crit); outline-offset: 2px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+  .panel h2 { font-size: 1.15rem; margin: 0 0 2px; }
+  .panel .meta { color: var(--muted); margin: 0 0 16px; font-size: 0.92rem; }
+
+  .scroll { overflow-x: auto; }
+  .gantt { min-width: 860px; }
+  .row { display: grid; grid-template-columns: 150px 1fr; align-items: stretch; }
+  .label { padding: 10px 12px 10px 0; font-weight: 600; font-size: 0.92rem; }
+  .label small { display: block; font-weight: 400; color: var(--muted); }
+  .track { position: relative; height: 74px; border-top: 1px solid var(--line); }
+  .axis .track { height: 28px; border-top: none; }
+  .axis .label { padding: 0; }
+  .tick {
+    position: absolute; top: 0; bottom: 0;
+    border-left: 1px solid var(--line);
+    font-size: 0.78rem; color: var(--muted);
+    padding-left: 4px;
+  }
+  .axis .tick { border-left-color: var(--line-strong); }
+  .rows .tick { top: 0; bottom: 0; }
+
+  .bar {
+    position: absolute; top: 10px; height: 54px;
+    border-radius: 5px;
+    padding: 5px 8px;
+    color: #fff;
+    font-size: 0.78rem; line-height: 1.25;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15);
+  }
+  .bar b { display: block; font-size: 0.82rem; }
+  .bar span { opacity: 0.92; }
+  .bar.crit { background: var(--crit); color: var(--crit-ink); }
+  .bar.grd { background: var(--grd); }
+  .bar.can { background: var(--can); }
+  .bar.idt { background: var(--idt); }
+  .bar.civ { background: var(--civ); }
+  .bar.tst { background: var(--tst); }
+  .bar.lunch {
+    background: repeating-linear-gradient(135deg, var(--lunch) 0 6px, transparent 6px 12px);
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+  }
+  .bar:hover { z-index: 3; outline: 2px solid var(--ink); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0 0; font-size: 0.85rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; border-top: none; border-bottom: 1px solid var(--line-strong); }
+  .tbl-scroll { overflow-x: auto; }
+
+  .notes { margin-top: 22px; font-size: 0.9rem; }
+  .notes h3 { font-size: 1rem; margin: 0 0 6px; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gantt das paradas: Natal e Final de Ano</h1>
+  <p class="sub">Cronograma por frente de trabalho, das 08h às 17h. Tempos e equipes são estimativas para ajustar com o time. Passe o mouse sobre uma barra para ver os detalhes.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-day="natal">25/12/2026 - Natal (com CAD)</button>
+    <button class="tab" role="tab" aria-selected="false" data-day="ano">01/01/2027 - Final de ano</button>
+  </div>
+
+  <div class="panel" id="panel"></div>
+</div>
+
+<script>
+const START = 8 * 60, END = 17 * 60, SPAN = END - START;
+const t = (h, m = 0) => h * 60 + m;
+
+const days = {
+  natal: {
+    title: "Parada de Natal - 25/12/2026",
+    meta: "Área desenergizada (CAD). 6 técnicos em 3 frentes. Almoço das 12h às 13h.",
+    fronts: [
+      { name: "Frente A", sub: "2 técnicos - quadros", bars: [
+        { s: t(8), e: t(10), cls: "crit", item: "9", txt: "Trocar disjuntores", full: "Item 9 - QAC 01/02: trocar de posição o disjuntor de 125 A (vai para o QGBT 02) com o de 100 A (vai para o QAC 02). Reapertar terminais e reidentificar." },
+        { s: t(10), e: t(11,30), cls: "idt", item: "2", txt: "Identificar saídas", full: "Item 2 - QGBT 02: identificar corretamente os circuitos dos alimentadores (RESERVAS)." },
+        { s: t(11,30), e: t(12), cls: "civ", item: "8", txt: "Tampa QDAPOI", full: "Item 8 - QDPORT / QDAPOI: reinstalar tampa da canaleta e organizar cabos (parte 1 de 2)." },
+        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
+        { s: t(13), e: t(14), cls: "civ", item: "8", txt: "Organizar cabos", full: "Item 8 - QDPORT / QDAPOI: organizar os cabos nas canaletas (parte 2 de 2)." },
+        { s: t(14), e: t(15), cls: "tst", txt: "Reaperto geral", full: "Reaperto geral dos terminais e conferência das identificações." },
+        { s: t(15), e: t(17), cls: "tst", txt: "Testes e reenergização", full: "Testes, termografia e reenergização gradual, com medição de corrente nos alimentadores trocados." }
+      ]},
+      { name: "Frente B", sub: "2 técnicos - aterramento", bars: [
+        { s: t(8), e: t(11), cls: "grd", item: "4", txt: "Aterrar bandejas SE 04", full: "Item 4 - SE 04 / QGBT 02: conectar todo o bandejamento BT a cabo de aterramento dimensionado pela NBR 5410." },
+        { s: t(11), e: t(12), cls: "grd", item: "7", txt: "Aterrar SE 03", full: "Item 7 - SE 03 / QDC MELI 03: aterramento do bandejamento BT (parte 1 de 2)." },
+        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
+        { s: t(13), e: t(15), cls: "grd", item: "7", txt: "Aterrar SE 03", full: "Item 7 - SE 03 / QDC MELI 03: aterramento do bandejamento BT (parte 2 de 2), com apoio da Frente C a partir das 13h30." },
+        { s: t(15), e: t(17), cls: "tst", txt: "Medições de aterramento", full: "Teste de continuidade e medição de resistência do aterramento dos bandejamentos." }
+      ]},
+      { name: "Frente C", sub: "2 técnicos - canaletas", bars: [
+        { s: t(8), e: t(9,30), cls: "can", item: "1", txt: "Fechar canaletas SE 02", full: "Item 1 - SE 02 / QGBT 02: fechar as canaletas dos cabos BT contra a entrada de animais." },
+        { s: t(9,30), e: t(11), cls: "can", item: "3", txt: "Fechar canaletas SE 03", full: "Item 3 - SE 03 / QDC MELI 03: fechar as canaletas dos cabos BT." },
+        { s: t(11), e: t(12), cls: "can", item: "5", txt: "Canaletas SE 04", full: "Item 5 - SE 04 / QGBT 02: fechar as canaletas dos cabos BT (parte 1 de 2)." },
+        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
+        { s: t(13), e: t(13,30), cls: "can", item: "5", txt: "SE 04", full: "Item 5 - SE 04 / QGBT 02: concluir o fechamento das canaletas (parte 2 de 2)." },
+        { s: t(13,30), e: t(15), cls: "grd", item: "7", txt: "Apoio ao aterramento", full: "Apoio à Frente B na conclusão do item 7." },
+        { s: t(15), e: t(17), cls: "tst", txt: "Evidências e limpeza", full: "Registro fotográfico de cada item, limpeza da área e retirada de material." }
+      ]}
+    ]
+  },
+  ano: {
+    title: "Parada de Final de Ano - 01/01/2027",
+    meta: "Sem necessidade de CAD. 4 técnicos em 2 frentes. Almoço das 12h às 13h.",
+    fronts: [
+      { name: "Frente A", sub: "2 técnicos - infraestrutura", bars: [
+        { s: t(8), e: t(12), cls: "civ", item: "6", txt: "Vala e eletrodutos", full: "Item 6 - SE 03 / QDC MELI 03: abrir valas ou instalar canaleta de piso e passar eletroduto rígido no pátio." },
+        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
+        { s: t(13), e: t(15), cls: "civ", item: "6", txt: "Envelopar e fechar", full: "Item 6 - SE 03 / QDC MELI 03: envelopamento e fechamento da vala com proteção contra esforços mecânicos." },
+        { s: t(15), e: t(17), cls: "tst", txt: "Reserva da Fase 1", full: "Reserva para pendências e retrabalho da parada de Natal." }
+      ]},
+      { name: "Frente B", sub: "2 técnicos - cabos", bars: [
+        { s: t(8), e: t(9), cls: "civ", item: "6", txt: "Isolar trecho", full: "Item 6 - isolar e sinalizar o trecho do pátio, conferir cabos do Canaflex." },
+        { s: t(9), e: t(12), cls: "civ", item: "6", txt: "Retirar Canaflex", full: "Item 6 - retirar o eletroduto corrugado exposto e transferir os cabos para o novo eletroduto." },
+        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
+        { s: t(13), e: t(15), cls: "civ", item: "6", txt: "Acabamento e proteção", full: "Item 6 - acabamento, fixação com abraçadeiras e proteção mecânica final." },
+        { s: t(15), e: t(17), cls: "tst", txt: "Testes e evidências", full: "Testes de isolação, registro fotográfico e conferência final do pátio." }
+      ]}
+    ]
+  }
+};
+
+const legend = [
+  ["crit", "Crítico (disjuntores)"],
+  ["grd", "Aterramento"],
+  ["can", "Canaletas"],
+  ["idt", "Identificação"],
+  ["civ", "Organização e pátio"],
+  ["tst", "Testes e evidências"],
+  ["lunch", "Almoço"]
+];
+
+const fmt = m => {
+  const h = String(Math.floor(m / 60)).padStart(2, "0");
+  const mm = String(m % 60).padStart(2, "0");
+  return mm === "00" ? h + "h" : h + "h" + mm;
+};
+const pct = v => (v / SPAN * 100).toFixed(3) + "%";
+
+function ticks() {
+  let out = "";
+  for (let m = START; m <= END; m += 60) {
+    out += `<div class="tick" style="left:${pct(m - START)}">${fmt(m)}</div>`;
+  }
+  return out;
+}
+function gridLines() {
+  let out = "";
+  for (let m = START; m < END; m += 60) {
+    out += `<div class="tick" style="left:${pct(m - START)}"></div>`;
+  }
+  return out;
+}
+
+function render(key) {
+  const d = days[key];
+  let html = `<h2>${d.title}</h2><p class="meta">${d.meta}</p><div class="scroll"><div class="gantt">`;
+  html += `<div class="row axis"><div class="label"></div><div class="track">${ticks()}</div></div>`;
+  let tableRows = "";
+  d.fronts.forEach(f => {
+    html += `<div class="row rows"><div class="label">${f.name}<small>${f.sub}</small></div><div class="track">${gridLines()}`;
+    f.bars.forEach(b => {
+      const left = pct(b.s - START), width = pct(b.e - b.s);
+      const range = `${fmt(b.s)} às ${fmt(b.e)}`;
+      const tip = b.full ? `${range} - ${b.full}` : `${range} - ${b.txt}`;
+      const narrow = (b.e - b.s) < 45;
+      if (b.cls === "lunch") {
+        html += `<div class="bar lunch" style="left:${left};width:${width}" title="${tip}">${narrow ? "" : b.txt}</div>`;
+      } else {
+        html += `<div class="bar ${b.cls}" style="left:${left};width:${width}" title="${tip}"><b>${b.item ? "Item " + b.item : ""}</b>${narrow ? "" : `<span>${b.txt}</span>`}</div>`;
+        tableRows += `<tr><td>${f.name}</td><td>${range}</td><td>${b.item ? b.item : "-"}</td><td>${b.full || b.txt}</td></tr>`;
+      }
+    });
+    html += `</div></div>`;
+  });
+  html += `</div></div>`;
+  html += `<div class="legend">${legend.map(l => `<span><i style="background:var(--${l[0] === "lunch" ? "lunch" : l[0]})"></i>${l[1]}</span>`).join("")}</div>`;
+  html += `<div class="tbl-scroll"><table><thead><tr><th>Frente</th><th>Horário</th><th>Item</th><th>Atividade</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
+  html += `<div class="notes"><h3>Antes de executar</h3><ul>
+    <li>Emitir PT/APR, validar o CAD e definir o bloqueio e etiquetagem (LOTO) com a operação.</li>
+    <li>Item 9: confirmar que o cabo do alimentador suporta 125 A e que a corrente de projeto do QAC 02 fica abaixo de 100 A.</li>
+    <li>Separar todo o material antes da parada (tampas, tela anti-roedores, cabo e conectores de aterramento, plaquetas, eletrodutos).</li>
+  </ul></div>`;
+  document.getElementById("panel").innerHTML = html;
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === btn));
+    render(btn.dataset.day);
+  });
+});
+render("natal");
+</script>
+</body>
+</html>
