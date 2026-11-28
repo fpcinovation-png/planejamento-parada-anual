@@ -3,271 +3,635 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gantt - Parada de Natal e Final de Ano</title>
+<title>Sistema de cronograma de paradas</title>
 <style>
   :root {
-    --bg: #eef0f2;
-    --surface: #ffffff;
-    --ink: #1b2430;
-    --muted: #5c6773;
-    --line: #d5dae0;
-    --line-strong: #aeb6c0;
-    --crit: #f2b705;
-    --crit-ink: #2a2000;
-    --grd: #b5651d;
-    --can: #2f6b8f;
-    --idt: #3e7c59;
-    --civ: #6a4c93;
-    --tst: #6b7785;
-    --lunch: #c9ced6;
+    --bg: #eef0f2; --surface: #ffffff; --ink: #1b2430; --muted: #5c6773;
+    --line: #d5dae0; --line-strong: #aeb6c0; --accent: #1b2430; --accent-ink: #ffffff;
+    --warn: #b3261e; --warn-bg: #fdeceb; --ok: #2e7d4f;
+    --crit: #f2b705; --crit-ink: #2a2000; --grd: #b5651d; --can: #2f6b8f; --idt: #3e7c59;
+    --civ: #6a4c93; --tst: #6b7785; --out: #3d4a5c; --lunch: #c9ced6;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12171d;
-      --surface: #1b222b;
-      --ink: #e7ebf0;
-      --muted: #9aa5b1;
-      --line: #2c3541;
-      --line-strong: #46515f;
-      --crit: #f2b705;
-      --crit-ink: #1a1400;
-      --grd: #c9792c;
-      --can: #4a8db5;
-      --idt: #54a077;
-      --civ: #8a6bb8;
-      --tst: #7f8b99;
-      --lunch: #2f3844;
+      --bg: #12171d; --surface: #1b222b; --ink: #e7ebf0; --muted: #9aa5b1;
+      --line: #2c3541; --line-strong: #46515f; --accent: #e7ebf0; --accent-ink: #12171d;
+      --warn: #ff8a80; --warn-bg: #3a1f1e; --ok: #6fcf97;
+      --crit: #f2b705; --crit-ink: #1a1400; --grd: #c9792c; --can: #4a8db5; --idt: #54a077;
+      --civ: #8a6bb8; --tst: #7f8b99; --out: #5b6b82; --lunch: #2f3844;
       color-scheme: dark;
     }
   }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    line-height: 1.45;
-  }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); margin: 0 0 22px; max-width: 70ch; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Segoe UI","Helvetica Neue",Arial,sans-serif; line-height: 1.45; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 18px 56px; }
+  h1 { font-size: 1.5rem; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
 
-  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-  .tab {
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--ink);
-    padding: 9px 16px;
-    border-radius: 6px;
-    font: inherit;
-    cursor: pointer;
-  }
-  .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .tab:focus-visible { outline: 3px solid var(--crit); outline-offset: 2px; }
+  button, input, select, textarea { font: inherit; color: var(--ink); }
+  .btn { border: 1px solid var(--line-strong); background: var(--surface); padding: 7px 12px; border-radius: 6px; cursor: pointer; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.small { padding: 4px 8px; font-size: 0.82rem; }
+  .btn.danger { color: var(--warn); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--crit); outline-offset: 1px; }
 
-  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
-  .panel h2 { font-size: 1.15rem; margin: 0 0 2px; }
-  .panel .meta { color: var(--muted); margin: 0 0 16px; font-size: 0.92rem; }
+  .sync { align-self: center; font-size: 0.85rem; color: var(--muted); margin-left: 6px; }
+  .sync.ok { color: var(--ok); }
+  .sync.err { color: var(--warn); font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .tab { border: 1px solid var(--line-strong); background: var(--surface); padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 3px; }
+  input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+  textarea { resize: vertical; min-height: 54px; }
+  .grid { display: grid; gap: 10px; }
+  .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field.check { display: flex; align-items: center; gap: 8px; padding-top: 22px; }
+  .field.check input { width: auto; }
+  .field.check label { margin: 0; color: var(--ink); }
 
   .scroll { overflow-x: auto; }
-  .gantt { min-width: 860px; }
-  .row { display: grid; grid-template-columns: 150px 1fr; align-items: stretch; }
-  .label { padding: 10px 12px 10px 0; font-weight: 600; font-size: 0.92rem; }
+  .gantt { min-width: 900px; }
+  .row { display: grid; grid-template-columns: 150px 1fr; }
+  .label { padding: 10px 10px 10px 0; font-weight: 600; font-size: 0.9rem; }
   .label small { display: block; font-weight: 400; color: var(--muted); }
-  .track { position: relative; height: 74px; border-top: 1px solid var(--line); }
-  .axis .track { height: 28px; border-top: none; }
-  .axis .label { padding: 0; }
-  .tick {
-    position: absolute; top: 0; bottom: 0;
-    border-left: 1px solid var(--line);
-    font-size: 0.78rem; color: var(--muted);
-    padding-left: 4px;
-  }
+  .track { position: relative; border-top: 1px solid var(--line); }
+  .axis .track { height: 26px; border-top: none; }
+  .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); font-size: 0.76rem; color: var(--muted); padding-left: 4px; }
   .axis .tick { border-left-color: var(--line-strong); }
-  .rows .tick { top: 0; bottom: 0; }
-
-  .bar {
-    position: absolute; top: 10px; height: 54px;
-    border-radius: 5px;
-    padding: 5px 8px;
-    color: #fff;
-    font-size: 0.78rem; line-height: 1.25;
-    overflow: hidden;
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15);
-  }
-  .bar b { display: block; font-size: 0.82rem; }
-  .bar span { opacity: 0.92; }
+  .bar { position: absolute; height: 46px; border-radius: 5px; padding: 4px 7px; color: #fff; font-size: 0.76rem; line-height: 1.2; overflow: hidden; cursor: pointer; border: 0; text-align: left; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .bar b { display: block; font-size: 0.8rem; }
   .bar.crit { background: var(--crit); color: var(--crit-ink); }
-  .bar.grd { background: var(--grd); }
-  .bar.can { background: var(--can); }
-  .bar.idt { background: var(--idt); }
-  .bar.civ { background: var(--civ); }
-  .bar.tst { background: var(--tst); }
-  .bar.lunch {
-    background: repeating-linear-gradient(135deg, var(--lunch) 0 6px, transparent 6px 12px);
-    color: var(--muted);
-    box-shadow: inset 0 0 0 1px var(--line-strong);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 600;
+  .bar.grd { background: var(--grd); } .bar.can { background: var(--can); } .bar.idt { background: var(--idt); }
+  .bar.civ { background: var(--civ); } .bar.tst { background: var(--tst); } .bar.out { background: var(--out); }
+  .bar.lunch { background: repeating-linear-gradient(135deg, var(--lunch) 0 6px, transparent 6px 12px); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 600; }
+  .bar:hover { outline: 2px solid var(--ink); z-index: 3; }
+
+  .load .track { height: 30px; }
+  .cell { position: absolute; top: 4px; height: 22px; font-size: 0.74rem; text-align: center; line-height: 22px; background: var(--line); border-right: 1px solid var(--surface); }
+  .cell.over { background: var(--warn); color: #fff; font-weight: 700; }
+  .cell.ok { background: color-mix(in srgb, var(--ok) 35%, var(--surface)); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  .warns { margin: 0 0 12px; padding: 10px 12px; background: var(--warn-bg); color: var(--warn); border-radius: 6px; font-size: 0.88rem; }
+  .warns ul { margin: 4px 0 0; padding-left: 18px; }
+  .summary { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; font-size: 0.9rem; color: var(--muted); }
+  .summary strong { color: var(--ink); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 0.82rem; }
+  .chip button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 0 4px; }
+
+  .cols { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { text-align: left; padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; border-top: none; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+  td.act { white-space: nowrap; }
+  .empty { color: var(--muted); padding: 18px 4px; }
+
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 10px 14px; border-radius: 8px; display: none; gap: 12px; align-items: center; z-index: 20; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+  .toast.show { display: flex; }
+  .toast button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+
+  @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } .g5 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media print {
+    body { background: #fff; }
+    .toolbar, .tabs, .cols .panel:first-child, #daycfg, .toast, .btn, .chips { display: none !important; }
+    .cols { display: block; }
+    .panel { border: none; padding: 0; }
   }
-  .bar:hover { z-index: 3; outline: 2px solid var(--ink); }
-
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0 0; font-size: 0.85rem; color: var(--muted); }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-
-  table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 0.88rem; }
-  th, td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; border-top: none; border-bottom: 1px solid var(--line-strong); }
-  .tbl-scroll { overflow-x: auto; }
-
-  .notes { margin-top: 22px; font-size: 0.9rem; }
-  .notes h3 { font-size: 1rem; margin: 0 0 6px; }
-  .notes ul { margin: 0; padding-left: 20px; }
-  .notes li { margin-bottom: 4px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Gantt das paradas: Natal e Final de Ano</h1>
-  <p class="sub">Cronograma por frente de trabalho, das 08h às 17h. Tempos e equipes são estimativas para ajustar com o time. Passe o mouse sobre uma barra para ver os detalhes.</p>
+  <h1>Sistema de cronograma de paradas</h1>
+  <p class="sub">Cadastre as atividades, os horários e a quantidade de técnicos. O Gantt, o resumo e os alertas de conflito se atualizam sozinhos.</p>
 
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-day="natal">25/12/2026 - Natal (com CAD)</button>
-    <button class="tab" role="tab" aria-selected="false" data-day="ano">01/01/2027 - Final de ano</button>
+  <div class="toolbar">
+    <button class="btn" id="btnCsv">Exportar planilha (CSV)</button>
+    <button class="btn" id="btnPrint">Imprimir</button>
+    <span class="sync" id="syncStatus" role="status"></span>
   </div>
 
-  <div class="panel" id="panel"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+
+  <div class="panel" id="daycfg"></div>
+  <div class="panel" id="ganttPanel"></div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2 id="formTitle">Adicionar atividade</h2>
+      <div id="form">
+        <div class="grid">
+          <div class="field">
+            <label for="fFront">Frente de trabalho</label>
+            <select id="fFront"></select>
+          </div>
+          <div class="field" id="newFrontWrap" hidden>
+            <label for="fNewFront">Nome da nova frente</label>
+            <input id="fNewFront" placeholder="Ex.: Frente D">
+          </div>
+          <div class="grid g2">
+            <div class="field"><label for="fItem">Item nº</label><input id="fItem" placeholder="Ex.: 9"></div>
+            <div class="field"><label for="fPlace">Local</label><input id="fPlace" placeholder="Ex.: SE 02 / QGBT 02"></div>
+          </div>
+          <div class="field"><label for="fName">Atividade *</label><input id="fName" required placeholder="Ex.: Fechar canaletas dos cabos BT"></div>
+          <div class="grid g2">
+            <div class="field"><label for="fStart">Início *</label><input id="fStart" type="time" step="300" required value="08:00"></div>
+            <div class="field"><label for="fEnd">Fim *</label><input id="fEnd" type="time" step="300" required value="09:00"></div>
+          </div>
+          <div class="grid g2">
+            <div class="field"><label for="fPeople">Técnicos *</label><input id="fPeople" type="number" min="0" max="99" value="2" required></div>
+            <div class="field"><label for="fType">Tipo (cor)</label><select id="fType"></select></div>
+          </div>
+          <div class="field"><label for="fMaterial">Material necessário</label><textarea id="fMaterial" placeholder="Ex.: tampas de canaleta, tela anti-roedores"></textarea></div>
+          <div id="formError" class="warns" hidden></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn primary" type="button" id="btnSave">Adicionar</button>
+            <button class="btn" type="button" id="btnCancel" hidden>Cancelar edição</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Lista de atividades</h2>
+      <div class="scroll" id="tableWrap"></div>
+    </div>
+  </div>
 </div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Desfazer</button></div>
 
 <script>
-const START = 8 * 60, END = 17 * 60, SPAN = END - START;
+const TYPES = {
+  crit: "Crítico (quadros e disjuntores)", grd: "Aterramento", can: "Canaletas",
+  idt: "Identificação", civ: "Organização e pátio", tst: "Testes e evidências",
+  out: "Outro", lunch: "Pausa / almoço"
+};
+const STORE_KEY = "parada-cronograma-v2";
+const uid = () => Math.random().toString(36).slice(2, 9);
 const t = (h, m = 0) => h * 60 + m;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toMin = v => { if (!v) return NaN; const [h, m] = v.split(":").map(Number); return h * 60 + m; };
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const hshort = m => { const h = String(Math.floor(m / 60)).padStart(2, "0"); const mm = m % 60; return mm ? h + "h" + String(mm).padStart(2, "0") : h + "h"; };
+const brDate = d => d ? d.split("-").reverse().join("/") : "";
 
-const days = {
-  natal: {
-    title: "Parada de Natal - 25/12/2026",
-    meta: "Área desenergizada (CAD). 6 técnicos em 3 frentes. Almoço das 12h às 13h.",
-    fronts: [
-      { name: "Frente A", sub: "2 técnicos - quadros", bars: [
-        { s: t(8), e: t(10), cls: "crit", item: "9", txt: "Trocar disjuntores", full: "Item 9 - QAC 01/02: trocar de posição o disjuntor de 125 A (vai para o QGBT 02) com o de 100 A (vai para o QAC 02). Reapertar terminais e reidentificar." },
-        { s: t(10), e: t(11,30), cls: "idt", item: "2", txt: "Identificar saídas", full: "Item 2 - QGBT 02: identificar corretamente os circuitos dos alimentadores (RESERVAS)." },
-        { s: t(11,30), e: t(12), cls: "civ", item: "8", txt: "Tampa QDAPOI", full: "Item 8 - QDPORT / QDAPOI: reinstalar tampa da canaleta e organizar cabos (parte 1 de 2)." },
-        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
-        { s: t(13), e: t(14), cls: "civ", item: "8", txt: "Organizar cabos", full: "Item 8 - QDPORT / QDAPOI: organizar os cabos nas canaletas (parte 2 de 2)." },
-        { s: t(14), e: t(15), cls: "tst", txt: "Reaperto geral", full: "Reaperto geral dos terminais e conferência das identificações." },
-        { s: t(15), e: t(17), cls: "tst", txt: "Testes e reenergização", full: "Testes, termografia e reenergização gradual, com medição de corrente nos alimentadores trocados." }
-      ]},
-      { name: "Frente B", sub: "2 técnicos - aterramento", bars: [
-        { s: t(8), e: t(11), cls: "grd", item: "4", txt: "Aterrar bandejas SE 04", full: "Item 4 - SE 04 / QGBT 02: conectar todo o bandejamento BT a cabo de aterramento dimensionado pela NBR 5410." },
-        { s: t(11), e: t(12), cls: "grd", item: "7", txt: "Aterrar SE 03", full: "Item 7 - SE 03 / QDC MELI 03: aterramento do bandejamento BT (parte 1 de 2)." },
-        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
-        { s: t(13), e: t(15), cls: "grd", item: "7", txt: "Aterrar SE 03", full: "Item 7 - SE 03 / QDC MELI 03: aterramento do bandejamento BT (parte 2 de 2), com apoio da Frente C a partir das 13h30." },
-        { s: t(15), e: t(17), cls: "tst", txt: "Medições de aterramento", full: "Teste de continuidade e medição de resistência do aterramento dos bandejamentos." }
-      ]},
-      { name: "Frente C", sub: "2 técnicos - canaletas", bars: [
-        { s: t(8), e: t(9,30), cls: "can", item: "1", txt: "Fechar canaletas SE 02", full: "Item 1 - SE 02 / QGBT 02: fechar as canaletas dos cabos BT contra a entrada de animais." },
-        { s: t(9,30), e: t(11), cls: "can", item: "3", txt: "Fechar canaletas SE 03", full: "Item 3 - SE 03 / QDC MELI 03: fechar as canaletas dos cabos BT." },
-        { s: t(11), e: t(12), cls: "can", item: "5", txt: "Canaletas SE 04", full: "Item 5 - SE 04 / QGBT 02: fechar as canaletas dos cabos BT (parte 1 de 2)." },
-        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
-        { s: t(13), e: t(13,30), cls: "can", item: "5", txt: "SE 04", full: "Item 5 - SE 04 / QGBT 02: concluir o fechamento das canaletas (parte 2 de 2)." },
-        { s: t(13,30), e: t(15), cls: "grd", item: "7", txt: "Apoio ao aterramento", full: "Apoio à Frente B na conclusão do item 7." },
-        { s: t(15), e: t(17), cls: "tst", txt: "Evidências e limpeza", full: "Registro fotográfico de cada item, limpeza da área e retirada de material." }
-      ]}
-    ]
-  },
-  ano: {
-    title: "Parada de Final de Ano - 01/01/2027",
-    meta: "Sem necessidade de CAD. 4 técnicos em 2 frentes. Almoço das 12h às 13h.",
-    fronts: [
-      { name: "Frente A", sub: "2 técnicos - infraestrutura", bars: [
-        { s: t(8), e: t(12), cls: "civ", item: "6", txt: "Vala e eletrodutos", full: "Item 6 - SE 03 / QDC MELI 03: abrir valas ou instalar canaleta de piso e passar eletroduto rígido no pátio." },
-        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
-        { s: t(13), e: t(15), cls: "civ", item: "6", txt: "Envelopar e fechar", full: "Item 6 - SE 03 / QDC MELI 03: envelopamento e fechamento da vala com proteção contra esforços mecânicos." },
-        { s: t(15), e: t(17), cls: "tst", txt: "Reserva da Fase 1", full: "Reserva para pendências e retrabalho da parada de Natal." }
-      ]},
-      { name: "Frente B", sub: "2 técnicos - cabos", bars: [
-        { s: t(8), e: t(9), cls: "civ", item: "6", txt: "Isolar trecho", full: "Item 6 - isolar e sinalizar o trecho do pátio, conferir cabos do Canaflex." },
-        { s: t(9), e: t(12), cls: "civ", item: "6", txt: "Retirar Canaflex", full: "Item 6 - retirar o eletroduto corrugado exposto e transferir os cabos para o novo eletroduto." },
-        { s: t(12), e: t(13), cls: "lunch", txt: "Almoço" },
-        { s: t(13), e: t(15), cls: "civ", item: "6", txt: "Acabamento e proteção", full: "Item 6 - acabamento, fixação com abraçadeiras e proteção mecânica final." },
-        { s: t(15), e: t(17), cls: "tst", txt: "Testes e evidências", full: "Testes de isolação, registro fotográfico e conferência final do pátio." }
-      ]}
-    ]
-  }
-};
-
-const legend = [
-  ["crit", "Crítico (disjuntores)"],
-  ["grd", "Aterramento"],
-  ["can", "Canaletas"],
-  ["idt", "Identificação"],
-  ["civ", "Organização e pátio"],
-  ["tst", "Testes e evidências"],
-  ["lunch", "Almoço"]
-];
-
-const fmt = m => {
-  const h = String(Math.floor(m / 60)).padStart(2, "0");
-  const mm = String(m % 60).padStart(2, "0");
-  return mm === "00" ? h + "h" : h + "h" + mm;
-};
-const pct = v => (v / SPAN * 100).toFixed(3) + "%";
-
-function ticks() {
-  let out = "";
-  for (let m = START; m <= END; m += 60) {
-    out += `<div class="tick" style="left:${pct(m - START)}">${fmt(m)}</div>`;
-  }
-  return out;
+function a(front, item, place, name, s, e, people, type, cad, material) {
+  return { id: uid(), front, item, place, name, s, e, people, type, material: material || "" };
 }
-function gridLines() {
-  let out = "";
-  for (let m = START; m < END; m += 60) {
-    out += `<div class="tick" style="left:${pct(m - START)}"></div>`;
-  }
-  return out;
-}
-
-function render(key) {
-  const d = days[key];
-  let html = `<h2>${d.title}</h2><p class="meta">${d.meta}</p><div class="scroll"><div class="gantt">`;
-  html += `<div class="row axis"><div class="label"></div><div class="track">${ticks()}</div></div>`;
-  let tableRows = "";
-  d.fronts.forEach(f => {
-    html += `<div class="row rows"><div class="label">${f.name}<small>${f.sub}</small></div><div class="track">${gridLines()}`;
-    f.bars.forEach(b => {
-      const left = pct(b.s - START), width = pct(b.e - b.s);
-      const range = `${fmt(b.s)} às ${fmt(b.e)}`;
-      const tip = b.full ? `${range} - ${b.full}` : `${range} - ${b.txt}`;
-      const narrow = (b.e - b.s) < 45;
-      if (b.cls === "lunch") {
-        html += `<div class="bar lunch" style="left:${left};width:${width}" title="${tip}">${narrow ? "" : b.txt}</div>`;
-      } else {
-        html += `<div class="bar ${b.cls}" style="left:${left};width:${width}" title="${tip}"><b>${b.item ? "Item " + b.item : ""}</b>${narrow ? "" : `<span>${b.txt}</span>`}</div>`;
-        tableRows += `<tr><td>${f.name}</td><td>${range}</td><td>${b.item ? b.item : "-"}</td><td>${b.full || b.txt}</td></tr>`;
+const GROUND = "Cabo de cobre (seção conforme projeto), conectores e terminais de aterramento, parafusos inox";
+const CANAL = "Tampas de canaleta ou chapa, massa de vedação, tela anti-roedores";
+function seed() {
+  const lunch = f => a(f, "", "", "Almoço", t(12), t(13), 0, "lunch", false, "");
+  return {
+    days: [
+      {
+        id: uid(), name: "Parada de Natal", date: "2026-12-25", start: t(8), end: t(17), available: 6,
+        fronts: ["Frente A", "Frente B", "Frente C"],
+        acts: [
+          a("Frente A", "9", "QAC 01 / QGBT 02", "Trocar de posição os disjuntores 125 A e 100 A", t(8), t(10), 2, "crit", true, "Etiquetas, torquímetro, ferramentas isoladas"),
+          a("Frente A", "2", "SE 02 / QGBT 02", "Identificar saídas dos alimentadores (RESERVAS)", t(10), t(11, 30), 2, "idt", true, "Plaquetas de identificação, etiquetadora"),
+          a("Frente A", "8", "QDPORT / QDAPOI", "Reinstalar tampa da canaleta", t(11, 30), t(12), 2, "civ", true, "Tampa da canaleta"),
+          lunch("Frente A"),
+          a("Frente A", "8", "QDPORT / QDAPOI", "Organizar cabos nas canaletas", t(13), t(14), 2, "civ", true, "Abraçadeiras, organizador de cabos"),
+          a("Frente A", "", "", "Reaperto geral e conferência", t(14), t(15), 2, "tst", true, ""),
+          a("Frente A", "", "", "Testes, termografia e reenergização", t(15), t(17), 2, "tst", true, ""),
+          a("Frente B", "4", "SE 04 / QGBT 02", "Aterrar bandejamento BT (NBR 5410)", t(8), t(11), 2, "grd", true, GROUND),
+          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (NBR 5410)", t(11), t(12), 2, "grd", true, GROUND),
+          lunch("Frente B"),
+          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (conclusão)", t(13), t(15), 2, "grd", true, GROUND),
+          a("Frente B", "", "", "Medição de continuidade e resistência de aterramento", t(15), t(17), 2, "tst", true, ""),
+          a("Frente C", "1", "SE 02 / QGBT 02", "Fechar canaletas dos cabos BT", t(8), t(9, 30), 2, "can", true, CANAL),
+          a("Frente C", "3", "SE 03 / QDC MELI 03", "Fechar canaletas dos cabos BT", t(9, 30), t(11), 2, "can", true, CANAL),
+          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas dos cabos BT", t(11), t(12), 2, "can", true, CANAL),
+          lunch("Frente C"),
+          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas (conclusão)", t(13), t(13, 30), 2, "can", true, CANAL),
+          a("Frente C", "7", "SE 03 / QDC MELI 03", "Apoio ao aterramento", t(13, 30), t(15), 2, "grd", true, ""),
+          a("Frente C", "", "", "Evidências fotográficas e limpeza", t(15), t(17), 2, "tst", true, "")
+        ]
+      },
+      {
+        id: uid(), name: "Parada de Final de Ano", date: "2027-01-01", start: t(8), end: t(17), available: 4,
+        fronts: ["Frente A", "Frente B"],
+        acts: [
+          a("Frente A", "6", "SE 03 / QDC MELI 03", "Abrir valas e instalar eletrodutos rígidos", t(8), t(12), 2, "civ", false, "Eletroduto rígido, canaleta de piso, cimento e areia"),
+          lunch("Frente A"),
+          a("Frente A", "6", "SE 03 / QDC MELI 03", "Envelopar e fechar com proteção mecânica", t(13), t(15), 2, "civ", false, "Cimento, areia, abraçadeiras"),
+          a("Frente A", "", "", "Reserva para pendências da parada de Natal", t(15), t(17), 2, "tst", false, ""),
+          a("Frente B", "6", "SE 03 / QDC MELI 03", "Isolar e sinalizar o trecho do pátio", t(8), t(9), 2, "civ", false, "Fita e cones de sinalização"),
+          a("Frente B", "6", "SE 03 / QDC MELI 03", "Retirar Canaflex e passar os cabos", t(9), t(12), 2, "civ", false, ""),
+          lunch("Frente B"),
+          a("Frente B", "6", "SE 03 / QDC MELI 03", "Acabamento e proteção mecânica", t(13), t(15), 2, "civ", false, "Abraçadeiras"),
+          a("Frente B", "", "", "Testes de isolação e evidências", t(15), t(17), 2, "tst", false, "")
+        ]
       }
-    });
-    html += `</div></div>`;
-  });
-  html += `</div></div>`;
-  html += `<div class="legend">${legend.map(l => `<span><i style="background:var(--${l[0] === "lunch" ? "lunch" : l[0]})"></i>${l[1]}</span>`).join("")}</div>`;
-  html += `<div class="tbl-scroll"><table><thead><tr><th>Frente</th><th>Horário</th><th>Item</th><th>Atividade</th></tr></thead><tbody>${tableRows}</tbody></table></div>`;
-  html += `<div class="notes"><h3>Antes de executar</h3><ul>
-    <li>Emitir PT/APR, validar o CAD e definir o bloqueio e etiquetagem (LOTO) com a operação.</li>
-    <li>Item 9: confirmar que o cabo do alimentador suporta 125 A e que a corrente de projeto do QAC 02 fica abaixo de 100 A.</li>
-    <li>Separar todo o material antes da parada (tampas, tela anti-roedores, cabo e conectores de aterramento, plaquetas, eletrodutos).</li>
-  </ul></div>`;
-  document.getElementById("panel").innerHTML = html;
+    ]
+  };
 }
 
-document.querySelectorAll(".tab").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === btn));
-    render(btn.dataset.day);
+let state, cur = 0, editingId = null, undoSnap = null, toastTimer = null;
+
+/* ---------- Supabase (salvamento online compartilhado) ---------- */
+// Preencha as duas linhas abaixo com os dados do seu projeto no Supabase
+// (Project Settings > API): "Project URL" e a chave "anon public" (ou "publishable").
+const SUPABASE_URL = "COLE_AQUI_A_URL_DO_PROJETO";
+const SUPABASE_KEY = "COLE_AQUI_A_CHAVE_ANON";
+const TABLE = "cronograma";
+const ROW_ID = "principal";
+
+const cloudOn = () => /^https:\/\//.test(SUPABASE_URL) && SUPABASE_KEY.length > 20 && !SUPABASE_KEY.startsWith("COLE_");
+function sbHeaders(extra) {
+  const h = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (SUPABASE_KEY.startsWith("eyJ")) h.Authorization = "Bearer " + SUPABASE_KEY;
+  return Object.assign(h, extra || {});
+}
+let lastRemote = null, saveTimer = null, saving = false, pending = false;
+
+function setStatus(text, cls) {
+  const el = document.getElementById("syncStatus");
+  if (el) { el.textContent = text; el.className = "sync " + (cls || ""); }
+}
+async function cloudLoad() {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${ROW_ID}&select=data,updated_at`, { headers: sbHeaders() });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const rows = await r.json();
+  return rows[0] || null;
+}
+async function cloudSave() {
+  saving = true; pending = false;
+  setStatus("Salvando...", "");
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?on_conflict=id`, {
+      method: "POST",
+      headers: sbHeaders({ Prefer: "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify({ id: ROW_ID, data: state, updated_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const rows = await r.json();
+    if (rows[0]) lastRemote = rows[0].updated_at;
+    setStatus("Salvo online", "ok");
+  } catch (e) {
+    setStatus("Erro ao salvar online. Verifique a conexão e a configuração.", "err");
+  }
+  saving = false;
+  if (pending) schedulePersist();
+}
+function schedulePersist() {
+  if (!cloudOn()) return;
+  setStatus("Salvando...", "");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { if (saving) pending = true; else cloudSave(); }, 600);
+}
+async function persist() {
+  try { if (window.storage) await window.storage.set(STORE_KEY, JSON.stringify(state), false); } catch (e) { /* sem armazenamento local */ }
+  schedulePersist();
+}
+async function load() {
+  if (cloudOn()) {
+    try {
+      const row = await cloudLoad();
+      if (row && row.data && row.data.days && row.data.days.length) {
+        lastRemote = row.updated_at;
+        setStatus("Conectado ao Supabase", "ok");
+        return row.data;
+      }
+      // primeira vez: cria o registro com o exemplo
+      state = seed();
+      await cloudSave();
+      return state;
+    } catch (e) {
+      setStatus("Não foi possível conectar ao Supabase. Usando dados locais.", "err");
+    }
+  } else {
+    setStatus("Supabase não configurado: os dados não ficam salvos online.", "err");
+  }
+  try {
+    if (window.storage) {
+      const r = await window.storage.get(STORE_KEY, false);
+      if (r && r.value) { const x = JSON.parse(r.value); if (x.days && x.days.length) return x; }
+    }
+  } catch (e) { /* chave inexistente */ }
+  return seed();
+}
+function startPolling() {
+  if (!cloudOn()) return;
+  setInterval(async () => {
+    if (saving || pending) return;
+    if (editingId) return;
+    try {
+      const row = await cloudLoad();
+      if (row && row.updated_at !== lastRemote && row.data && row.data.days && row.data.days.length) {
+        lastRemote = row.updated_at;
+        state = row.data;
+        cur = Math.min(cur, state.days.length - 1);
+        renderAll();
+        setStatus("Atualizado com as alterações de outra pessoa", "ok");
+      }
+    } catch (e) { /* tenta de novo no próximo ciclo */ }
+  }, 20000);
+}
+
+function commit(msg) {
+  persist();
+  renderAll();
+  if (msg) showToast(msg);
+}
+function snap() { undoSnap = JSON.stringify(state); }
+function showToast(msg) {
+  document.getElementById("toastMsg").textContent = msg;
+  document.getElementById("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => document.getElementById("toast").classList.remove("show"), 6000);
+}
+document.getElementById("toastUndo").onclick = () => {
+  if (!undoSnap) return;
+  state = JSON.parse(undoSnap); undoSnap = null;
+  cur = Math.min(cur, state.days.length - 1);
+  editingId = null;
+  document.getElementById("toast").classList.remove("show");
+  commit();
+};
+
+const day = () => state.days[cur];
+
+/* ---------- Abas ---------- */
+function renderTabs() {
+  const el = document.getElementById("tabs");
+  el.innerHTML = state.days.map((d, i) =>
+    `<button class="tab" role="tab" aria-selected="${i === cur}" data-i="${i}">${esc(d.name)}${d.date ? " - " + brDate(d.date) : ""}</button>`
+  ).join("") + `<button class="btn" id="btnNewDay">+ Nova parada</button>`;
+  el.querySelectorAll(".tab").forEach(b => b.onclick = () => { cur = +b.dataset.i; editingId = null; renderAll(); });
+  document.getElementById("btnNewDay").onclick = () => {
+    snap();
+    state.days.push({ id: uid(), name: "Nova parada", date: "", start: t(8), end: t(17), available: 4, fronts: ["Frente A"], acts: [] });
+    cur = state.days.length - 1; commit();
+  };
+}
+
+/* ---------- Configurações da parada ---------- */
+function renderDayCfg() {
+  const d = day();
+  document.getElementById("daycfg").innerHTML = `
+    <h2>Dados da parada</h2>
+    <div class="grid g5">
+      <div class="field"><label for="dName">Nome</label><input id="dName" value="${esc(d.name)}"></div>
+      <div class="field"><label for="dDate">Data</label><input id="dDate" type="date" value="${esc(d.date)}"></div>
+      <div class="field"><label for="dStart">Início da janela</label><input id="dStart" type="time" value="${hhmm(d.start)}"></div>
+      <div class="field"><label for="dEnd">Fim da janela</label><input id="dEnd" type="time" value="${hhmm(d.end)}"></div>
+      <div class="field"><label for="dAvail">Técnicos disponíveis</label><input id="dAvail" type="number" min="1" max="99" value="${d.available}"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; flex-wrap:wrap; gap:8px;">
+      <div class="chips" style="margin:0">${d.fronts.map(f => `<span class="chip">${esc(f)}<button title="Remover frente e suas atividades" data-front="${esc(f)}" aria-label="Remover ${esc(f)}">&times;</button></span>`).join("")}</div>
+      <button class="btn danger small" id="btnDelDay">Excluir esta parada</button>
+    </div>`;
+  const bind = (id, fn) => document.getElementById(id).addEventListener("change", e => { fn(e.target.value); persist(); renderAll(); });
+  bind("dName", v => d.name = v.trim() || "Parada");
+  bind("dDate", v => d.date = v);
+  bind("dStart", v => { const m = toMin(v); if (!isNaN(m)) d.start = m; });
+  bind("dEnd", v => { const m = toMin(v); if (!isNaN(m) && m > d.start) d.end = m; });
+  bind("dAvail", v => d.available = Math.max(1, parseInt(v) || 1));
+  document.querySelectorAll(".chip button").forEach(b => b.onclick = () => {
+    snap();
+    d.fronts = d.fronts.filter(f => f !== b.dataset.front);
+    d.acts = d.acts.filter(x => x.front !== b.dataset.front);
+    commit("Frente removida.");
   });
+  document.getElementById("btnDelDay").onclick = () => {
+    snap();
+    state.days.splice(cur, 1);
+    if (!state.days.length) state.days.push({ id: uid(), name: "Nova parada", date: "", start: t(8), end: t(17), available: 4, fronts: ["Frente A"], acts: [] });
+    cur = Math.max(0, cur - 1); editingId = null;
+    commit("Parada excluída.");
+  };
+}
+
+/* ---------- Gantt ---------- */
+function range(d) {
+  let s = d.start, e = d.end;
+  d.acts.forEach(x => { s = Math.min(s, x.s); e = Math.max(e, x.e); });
+  s = Math.floor(s / 60) * 60; e = Math.ceil(e / 60) * 60;
+  return [s, e];
+}
+function lanesFor(list) {
+  const sorted = [...list].sort((x, y) => x.s - y.s || x.e - y.e);
+  const ends = [];
+  sorted.forEach(x => {
+    let l = ends.findIndex(end => end <= x.s);
+    if (l === -1) { l = ends.length; ends.push(0); }
+    ends[l] = x.e; x.__lane = l;
+  });
+  return { sorted, count: Math.max(1, ends.length) };
+}
+function loadBySlot(d, S, E) {
+  const slots = [];
+  for (let m = S; m < E; m += 30) {
+    let sum = 0;
+    d.acts.forEach(x => { if (x.type !== "lunch" && x.s < m + 30 && x.e > m) sum += x.people; });
+    slots.push({ m, sum });
+  }
+  return slots;
+}
+function renderGantt() {
+  const d = day(), [S, E] = range(d), SPAN = E - S;
+  const pct = v => (v / SPAN * 100).toFixed(3) + "%";
+  let ticks = "", grid = "";
+  for (let m = S; m <= E; m += 60) ticks += `<div class="tick" style="left:${pct(m - S)}">${hshort(m)}</div>`;
+  for (let m = S; m < E; m += 60) grid += `<div class="tick" style="left:${pct(m - S)}"></div>`;
+
+  const real = d.acts.filter(x => x.type !== "lunch");
+  const personHours = real.reduce((s, x) => s + x.people * (x.e - x.s) / 60, 0);
+  const slots = loadBySlot(d, S, E);
+  const peak = Math.max(0, ...slots.map(s => s.sum));
+
+  // Alertas
+  const warns = [];
+  const over = slots.filter(s => s.sum > d.available);
+  if (over.length) {
+    const groups = []; let g = null;
+    over.forEach(s => { if (g && g.end === s.m) { g.end = s.m + 30; g.max = Math.max(g.max, s.sum); } else { g = { start: s.m, end: s.m + 30, max: s.sum }; groups.push(g); } });
+    groups.forEach(g => warns.push(`Das ${hshort(g.start)} às ${hshort(g.end)} há até ${g.max} técnicos escalados, e só ${d.available} estão disponíveis.`));
+  }
+  d.acts.forEach(x => { if (x.s < d.start || x.e > d.end) warns.push(`"${x.name}" (${hhmm(x.s)}-${hhmm(x.e)}) está fora da janela da parada (${hhmm(d.start)}-${hhmm(d.end)}).`); });
+  d.fronts.forEach(f => {
+    const list = d.acts.filter(x => x.front === f && x.type !== "lunch").sort((p, q) => p.s - q.s);
+    for (let i = 1; i < list.length; i++) if (list[i].s < list[i - 1].e) warns.push(`${f}: "${list[i - 1].name}" e "${list[i].name}" se sobrepõem no horário.`);
+  });
+
+  let html = `<h2>Gantt - ${esc(d.name)}${d.date ? " (" + brDate(d.date) + ")" : ""}</h2>`;
+  html += `<div class="summary">
+    <span>Atividades: <strong>${real.length}</strong></span>
+    <span>Execução: <strong>Área Desenergizada (AD)</strong></span>
+    <span>Pico de técnicos: <strong>${peak}</strong> de ${d.available}</span>
+    <span>Total: <strong>${personHours.toFixed(1).replace(".", ",")} h</strong> de mão de obra</span>
+  </div>`;
+  if (warns.length) html += `<div class="warns"><strong>Atenção</strong><ul>${warns.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+
+  if (!d.fronts.length) {
+    html += `<div class="empty">Esta parada ainda não tem frentes. Use o formulário abaixo para criar a primeira atividade e a primeira frente.</div>`;
+  } else {
+    html += `<div class="scroll"><div class="gantt">`;
+    html += `<div class="row axis"><div class="label"></div><div class="track">${ticks}</div></div>`;
+    d.fronts.forEach(f => {
+      const list = d.acts.filter(x => x.front === f);
+      const { sorted, count } = lanesFor(list);
+      const h = count * 52 + 8;
+      const ppl = list.filter(x => x.type !== "lunch").reduce((m, x) => Math.max(m, x.people), 0);
+      html += `<div class="row"><div class="label">${esc(f)}<small>até ${ppl} técnico(s) por vez</small></div><div class="track" style="height:${h}px">${grid}`;
+      sorted.forEach(x => {
+        const narrow = (x.e - x.s) < 45;
+        const tip = `${hhmm(x.s)} às ${hhmm(x.e)} | ${x.name}${x.place ? " | " + x.place : ""} | ${x.people} técnico(s) | AD${x.material ? " | Material: " + x.material : ""}`;
+        const title = x.type === "lunch" ? esc(x.name) : `${x.item ? "Item " + esc(x.item) : "Atividade"}`;
+        html += `<button type="button" class="bar ${x.type}" data-id="${x.id}" title="${esc(tip)}" style="left:${pct(x.s - S)};width:calc(${pct(x.e - x.s)} - 2px);top:${4 + x.__lane * 52}px">`
+          + (narrow ? "" : `<b>${title}</b>${x.type === "lunch" ? "" : esc(x.name)}`) + `</button>`;
+      });
+      html += `</div></div>`;
+    });
+    html += `<div class="row load"><div class="label">Técnicos em campo<small>a cada 30 min</small></div><div class="track">`;
+    slots.forEach(s => {
+      const cls = s.sum > d.available ? "over" : (s.sum > 0 ? "ok" : "");
+      html += `<div class="cell ${cls}" style="left:${pct(s.m - S)};width:${pct(30)}" title="${hhmm(s.m)}: ${s.sum} técnico(s)">${s.sum || ""}</div>`;
+    });
+    html += `</div></div></div></div>`;
+  }
+  html += `<div class="legend">${Object.entries(TYPES).map(([k, v]) => `<span><i style="background:var(--${k})"></i>${v}</span>`).join("")}</div>`;
+  document.getElementById("ganttPanel").innerHTML = html;
+  document.querySelectorAll(".bar").forEach(b => b.onclick = () => startEdit(b.dataset.id));
+}
+
+/* ---------- Tabela ---------- */
+function renderTable() {
+  const d = day();
+  const list = [...d.acts].sort((x, y) => x.s - y.s || d.fronts.indexOf(x.front) - d.fronts.indexOf(y.front));
+  const wrap = document.getElementById("tableWrap");
+  if (!list.length) { wrap.innerHTML = `<div class="empty">Nenhuma atividade cadastrada. Preencha o formulário ao lado e clique em Adicionar.</div>`; return; }
+  wrap.innerHTML = `<table><thead><tr><th>Início</th><th>Fim</th><th>Frente</th><th>Item</th><th>Atividade</th><th>Téc.</th><th>Material</th><th></th></tr></thead><tbody>`
+    + list.map(x => `<tr>
+      <td>${hhmm(x.s)}</td><td>${hhmm(x.e)}</td><td>${esc(x.front)}</td><td>${esc(x.item)}</td>
+      <td>${esc(x.name)}${x.place ? `<br><small style="color:var(--muted)">${esc(x.place)}</small>` : ""}</td>
+      <td>${x.type === "lunch" ? "-" : x.people}</td><td>${esc(x.material)}</td>
+      <td class="act"><button class="btn small" data-edit="${x.id}">Editar</button> <button class="btn small danger" data-del="${x.id}">Excluir</button></td>
+    </tr>`).join("") + `</tbody></table>`;
+  wrap.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
+  wrap.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    snap();
+    d.acts = d.acts.filter(x => x.id !== b.dataset.del);
+    if (editingId === b.dataset.del) editingId = null;
+    commit("Atividade excluída.");
+  });
+}
+
+/* ---------- Formulário ---------- */
+const $ = id => document.getElementById(id);
+function renderFormOptions() {
+  const d = day();
+  const sel = $("fFront"), prev = sel.value;
+  sel.innerHTML = d.fronts.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("") + `<option value="__new__">+ Nova frente...</option>`;
+  sel.value = d.fronts.includes(prev) ? prev : (d.fronts[0] || "__new__");
+  $("newFrontWrap").hidden = sel.value !== "__new__";
+}
+$("fType").innerHTML = Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+$("fFront").onchange = () => { $("newFrontWrap").hidden = $("fFront").value !== "__new__"; };
+$("fType").onchange = () => { if ($("fType").value === "lunch") $("fPeople").value = 0; };
+
+function showFormError(msg) { const el = $("formError"); el.hidden = !msg; el.textContent = msg || ""; }
+function resetForm(keepTimes) {
+  $("fItem").value = ""; $("fPlace").value = ""; $("fName").value = ""; $("fMaterial").value = "";
+  $("fNewFront").value = "";
+  if (!keepTimes) { $("fStart").value = hhmm(day().start); $("fEnd").value = hhmm(Math.min(day().start + 60, day().end)); }
+  editingId = null;
+  $("formTitle").textContent = "Adicionar atividade";
+  $("btnSave").textContent = "Adicionar";
+  $("btnCancel").hidden = true;
+  showFormError("");
+}
+function startEdit(id) {
+  const x = day().acts.find(v => v.id === id); if (!x) return;
+  editingId = id;
+  renderFormOptions();
+  $("fFront").value = x.front; $("newFrontWrap").hidden = true;
+  $("fItem").value = x.item; $("fPlace").value = x.place; $("fName").value = x.name;
+  $("fStart").value = hhmm(x.s); $("fEnd").value = hhmm(x.e);
+  $("fPeople").value = x.people; $("fType").value = x.type; $("fMaterial").value = x.material;
+  $("formTitle").textContent = "Editar atividade";
+  $("btnSave").textContent = "Salvar alterações";
+  $("btnCancel").hidden = false;
+  showFormError("");
+  $("form").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("fName").focus();
+}
+$("btnCancel").onclick = () => resetForm(false);
+function saveActivity() {
+  const d = day();
+  let front = $("fFront").value;
+  if (front === "__new__") front = $("fNewFront").value.trim();
+  const s = toMin($("fStart").value), e = toMin($("fEnd").value);
+  const people = parseInt($("fPeople").value);
+  const type = $("fType").value;
+  if (!front) return showFormError("Informe o nome da frente de trabalho.");
+  if (!$("fName").value.trim()) return showFormError("Informe o nome da atividade.");
+  if (isNaN(s) || isNaN(e)) return showFormError("Informe o horário de início e de fim.");
+  if (e <= s) return showFormError("O horário de fim precisa ser depois do início.");
+  if (isNaN(people) || people < 0 || (people === 0 && type !== "lunch")) return showFormError("Informe a quantidade de técnicos (mínimo 1).");
+  snap();
+  if (!d.fronts.includes(front)) d.fronts.push(front);
+  const data = { front, item: $("fItem").value.trim(), place: $("fPlace").value.trim(), name: $("fName").value.trim(), s, e, people, type, material: $("fMaterial").value.trim() };
+  if (editingId) {
+    Object.assign(d.acts.find(v => v.id === editingId), data);
+    resetForm(false);
+    commit("Atividade atualizada.");
+  } else {
+    d.acts.push({ id: uid(), ...data });
+    renderFormOptions(); $("fFront").value = front;
+    resetForm(true);
+    $("fStart").value = hhmm(e); $("fEnd").value = hhmm(Math.min(e + 60, 24 * 60 - 1));
+    commit("Atividade adicionada.");
+    $("fItem").focus();
+  }
+}
+$("btnSave").onclick = saveActivity;
+$("form").addEventListener("keydown", ev => {
+  if (ev.key === "Enter" && ev.target.tagName === "INPUT") { ev.preventDefault(); saveActivity(); }
 });
-render("natal");
+
+/* ---------- Exportar planilha ---------- */
+function download(name, mime, content) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = name; document.body.appendChild(link); link.click();
+  setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 500);
+}
+$("btnCsv").onclick = () => {
+  const cols = ["Parada", "Data", "Frente", "Item", "Local", "Atividade", "Início", "Fim", "Técnicos", "Tipo", "Execução", "Material"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [cols.map(q).join(";")];
+  state.days.forEach(d => [...d.acts].sort((x, y) => x.s - y.s).forEach(x =>
+    rows.push([d.name, brDate(d.date), x.front, x.item, x.place, x.name, hhmm(x.s), hhmm(x.e), x.people, TYPES[x.type], "Área Desenergizada (AD)", x.material].map(q).join(";"))));
+  download("cronograma_paradas.csv", "text/csv;charset=utf-8", "\ufeff" + rows.join("\r\n"));
+};
+$("btnPrint").onclick = () => window.print();
+
+/* ---------- Início ---------- */
+function renderAll() {
+  renderTabs(); renderDayCfg(); renderGantt(); renderTable(); renderFormOptions();
+  if (!editingId) { /* mantém valores digitados */ }
+}
+(async function init() {
+  state = await load();
+  renderAll();
+  $("fStart").value = hhmm(day().start); $("fEnd").value = hhmm(day().start + 60);
+  startPolling();
+})();
 </script>
 </body>
 </html>
