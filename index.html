@@ -10,8 +10,7 @@
     --bg: #eef0f2; --surface: #ffffff; --ink: #1b2430; --muted: #5c6773;
     --line: #d5dae0; --line-strong: #aeb6c0; --accent: #1b2430; --accent-ink: #ffffff;
     --warn: #b3261e; --warn-bg: #fdeceb; --ok: #2e7d4f;
-    --crit: #f2b705; --crit-ink: #2a2000; --grd: #b5651d; --can: #2f6b8f; --idt: #3e7c59;
-    --civ: #6a4c93; --tst: #6b7785; --out: #3d4a5c; --lunch: #c9ced6;
+    --crit: #f2b705; --crit-ink: #2a2000; --ele: #b86a00; --mec: #2f6b8f; --mix: #6a4c93; --lunch: #c9ced6;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
@@ -19,8 +18,7 @@
       --bg: #12171d; --surface: #1b222b; --ink: #e7ebf0; --muted: #9aa5b1;
       --line: #2c3541; --line-strong: #46515f; --accent: #e7ebf0; --accent-ink: #12171d;
       --warn: #ff8a80; --warn-bg: #3a1f1e; --ok: #6fcf97;
-      --crit: #f2b705; --crit-ink: #1a1400; --grd: #c9792c; --can: #4a8db5; --idt: #54a077;
-      --civ: #8a6bb8; --tst: #7f8b99; --out: #5b6b82; --lunch: #2f3844;
+      --crit: #f2b705; --crit-ink: #1a1400; --ele: #b86a00; --mec: #4a8db5; --mix: #8a6bb8; --lunch: #2f3844;
       color-scheme: dark;
     }
   }
@@ -64,12 +62,12 @@
   .axis .track { height: 26px; border-top: none; }
   .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); font-size: 0.76rem; color: var(--muted); padding-left: 4px; }
   .axis .tick { border-left-color: var(--line-strong); }
-  .bar { position: absolute; height: 46px; border-radius: 5px; padding: 4px 7px; color: #fff; font-size: 0.76rem; line-height: 1.2; overflow: hidden; cursor: pointer; border: 0; text-align: left; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
-  .bar b { display: block; font-size: 0.8rem; }
-  .bar.crit { background: var(--crit); color: var(--crit-ink); }
-  .bar.grd { background: var(--grd); } .bar.can { background: var(--can); } .bar.idt { background: var(--idt); }
-  .bar.civ { background: var(--civ); } .bar.tst { background: var(--tst); } .bar.out { background: var(--out); }
-  .bar.lunch { background: repeating-linear-gradient(135deg, var(--lunch) 0 6px, transparent 6px 12px); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 600; }
+  .bar { position: absolute; height: 46px; border-radius: 5px; padding: 4px 7px; color: #fff; font-size: 0.76rem; line-height: 1.2; overflow: hidden; cursor: pointer; border: 0; text-align: left; font-weight: 300; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .bar b { display: block; font-size: 0.8rem; font-weight: 300; letter-spacing: 0.01em; }
+  .bar.ele { background: var(--ele); }
+  .bar.mec { background: var(--mec); }
+  .bar.mix { background: var(--mix); }
+  .bar.lunch { background: repeating-linear-gradient(135deg, var(--lunch) 0 6px, transparent 6px 12px); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
   .bar:hover { outline: 2px solid var(--ink); z-index: 3; }
 
   .load .track { height: 30px; }
@@ -91,6 +89,7 @@
   .totaltec { font-size: 0.88rem; color: var(--muted); margin-right: 8px; }
   .totaltec strong { color: var(--ink); }
 
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
   .cols { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
   .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
   .fcount { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
@@ -148,10 +147,7 @@
             <label for="fNewFront">Nome da nova frente</label>
             <input id="fNewFront" placeholder="Ex.: Frente D">
           </div>
-          <div class="grid g2">
-            <div class="field"><label for="fItem">Item nº</label><input id="fItem" placeholder="Ex.: 9"></div>
-            <div class="field"><label for="fPlace">Local</label><input id="fPlace" placeholder="Ex.: SE 02 / QGBT 02"></div>
-          </div>
+          <div class="field"><label for="fPlace">Local</label><input id="fPlace" placeholder="Ex.: SE 02 / QGBT 02"></div>
           <div class="field"><label for="fName">Atividade *</label><input id="fName" required placeholder="Ex.: Fechar canaletas dos cabos BT"></div>
           <div class="grid g2">
             <div class="field"><label for="fStart">Início *</label><input id="fStart" type="time" step="300" required value="08:00"></div>
@@ -161,12 +157,10 @@
             <div class="field"><label for="fEl">Qtd. Téc. Elétricos *</label><input id="fEl" type="number" min="0" max="99" value="2"></div>
             <div class="field"><label for="fMec">Qtd. Téc. Mecânicos *</label><input id="fMec" type="number" min="0" max="99" value="0"></div>
           </div>
-          <div class="grid g2">
-            <div class="field"><label for="fType">Tipo (cor)</label><select id="fType"></select></div>
-            <div class="field"><label for="fPt">É necessário PT? *</label>
-              <select id="fPt"><option value="">Selecione...</option><option value="sim">Sim</option><option value="nao">Não</option></select>
-            </div>
+          <div class="field"><label for="fPt">É necessário PT? *</label>
+            <select id="fPt"><option value="">Selecione...</option><option value="sim">Sim</option><option value="nao">Não</option></select>
           </div>
+          <p class="hint">A cor da barra no Gantt é automática: laranja = elétrica, azul = mecânica, roxo = elétrica e mecânica. Para marcar um intervalo, escreva "Almoço" ou "Pausa" no nome da atividade.</p>
           <div class="field"><label for="fMaterial">Material necessário</label><textarea id="fMaterial" placeholder="Ex.: tampas de canaleta, tela anti-roedores"></textarea></div>
           <div id="formError" class="warns" hidden></div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -207,11 +201,10 @@
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Desfazer</button></div>
 
 <script>
-const TYPES = {
-  crit: "Crítico (quadros e disjuntores)", grd: "Aterramento", can: "Canaletas",
-  idt: "Identificação", civ: "Organização e pátio", tst: "Testes e evidências",
-  out: "Outro", lunch: "Pausa / almoço"
-};
+const TYPES = { ele: "Elétrica", mec: "Mecânica", mix: "Elétrica e mecânica", lunch: "Pausa / almoço" };
+const isPause = name => /(almo[cç]o|pausa|intervalo)/i.test(name || "");
+// A cor (tipo) é definida automaticamente pelo nome e pelos técnicos da atividade.
+const typeOf = x => isPause(x.name) ? "lunch" : (x.el > 0 && x.mec > 0 ? "mix" : (x.mec > 0 ? "mec" : "ele"));
 const STORE_KEY = "parada-cronograma-v2";
 const uid = () => Math.random().toString(36).slice(2, 9);
 const t = (h, m = 0) => h * 60 + m;
@@ -222,53 +215,55 @@ const hshort = m => { const h = String(Math.floor(m / 60)).padStart(2, "0"); con
 const brDate = d => d ? d.split("-").reverse().join("/") : "";
 const ptLabel = x => x.type === "lunch" ? "" : (x.pt === "sim" ? "Sim" : x.pt === "nao" ? "Não" : "Não informado");
 
-function a(front, item, place, name, s, e, el, mec, type, material) {
-  return { id: uid(), front, item, place, name, s, e, el, mec, people: el + mec, type, pt: "", material: material || "" };
+function a(front, place, name, s, e, el, mec, material) {
+  const x = { id: uid(), front, place, name, s, e, el, mec, people: el + mec, pt: "", material: material || "" };
+  x.type = typeOf(x);
+  return x;
 }
 const GROUND = "Cabo de cobre (seção conforme projeto), conectores e terminais de aterramento, parafusos inox";
 const CANAL = "Tampas de canaleta ou chapa, massa de vedação, tela anti-roedores";
 function seed() {
-  const lunch = f => a(f, "", "", "Almoço", t(12), t(13), 0, 0, "lunch", "");
+  const lunch = f => a(f, "", "Almoço", t(12), t(13), 0, 0, "");
   return {
     days: [
       {
         id: uid(), name: "Parada de Natal", date: "2026-12-25", start: t(8), end: t(17), availEl: 4, availMec: 2, available: 6,
         fronts: ["Frente A", "Frente B", "Frente C"],
         acts: [
-          a("Frente A", "9", "QAC 01 / QGBT 02", "Trocar de posição os disjuntores 125 A e 100 A", t(8), t(10), 2, 0, "crit", "Etiquetas, torquímetro, ferramentas isoladas"),
-          a("Frente A", "2", "SE 02 / QGBT 02", "Identificar saídas dos alimentadores (RESERVAS)", t(10), t(11, 30), 2, 0, "idt", "Plaquetas de identificação, etiquetadora"),
-          a("Frente A", "8", "QDPORT / QDAPOI", "Reinstalar tampa da canaleta", t(11, 30), t(12), 2, 0, "civ", "Tampa da canaleta"),
+          a("Frente A", "QAC 01 / QGBT 02", "Trocar de posição os disjuntores 125 A e 100 A", t(8), t(10), 2, 0, "Etiquetas, torquímetro, ferramentas isoladas"),
+          a("Frente A", "SE 02 / QGBT 02", "Identificar saídas dos alimentadores (RESERVAS)", t(10), t(11, 30), 2, 0, "Plaquetas de identificação, etiquetadora"),
+          a("Frente A", "QDPORT / QDAPOI", "Reinstalar tampa da canaleta", t(11, 30), t(12), 2, 0, "Tampa da canaleta"),
           lunch("Frente A"),
-          a("Frente A", "8", "QDPORT / QDAPOI", "Organizar cabos nas canaletas", t(13), t(14), 2, 0, "civ", "Abraçadeiras, organizador de cabos"),
-          a("Frente A", "", "", "Reaperto geral e conferência", t(14), t(15), 2, 0, "tst", ""),
-          a("Frente A", "", "", "Testes, termografia e reenergização", t(15), t(17), 2, 0, "tst", ""),
-          a("Frente B", "4", "SE 04 / QGBT 02", "Aterrar bandejamento BT (NBR 5410)", t(8), t(11), 2, 0, "grd", GROUND),
-          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (NBR 5410)", t(11), t(12), 2, 0, "grd", GROUND),
+          a("Frente A", "QDPORT / QDAPOI", "Organizar cabos nas canaletas", t(13), t(14), 2, 0, "Abraçadeiras, organizador de cabos"),
+          a("Frente A", "", "Reaperto geral e conferência", t(14), t(15), 2, 0, ""),
+          a("Frente A", "", "Testes, termografia e reenergização", t(15), t(17), 2, 0, ""),
+          a("Frente B", "SE 04 / QGBT 02", "Aterrar bandejamento BT (NBR 5410)", t(8), t(11), 2, 0, GROUND),
+          a("Frente B", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (NBR 5410)", t(11), t(12), 2, 0, GROUND),
           lunch("Frente B"),
-          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (conclusão)", t(13), t(15), 2, 0, "grd", GROUND),
-          a("Frente B", "", "", "Medição de continuidade e resistência de aterramento", t(15), t(17), 2, 0, "tst", ""),
-          a("Frente C", "1", "SE 02 / QGBT 02", "Fechar canaletas dos cabos BT", t(8), t(9, 30), 0, 2, "can", CANAL),
-          a("Frente C", "3", "SE 03 / QDC MELI 03", "Fechar canaletas dos cabos BT", t(9, 30), t(11), 0, 2, "can", CANAL),
-          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas dos cabos BT", t(11), t(12), 0, 2, "can", CANAL),
+          a("Frente B", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (conclusão)", t(13), t(15), 2, 0, GROUND),
+          a("Frente B", "", "Medição de continuidade e resistência de aterramento", t(15), t(17), 2, 0, ""),
+          a("Frente C", "SE 02 / QGBT 02", "Fechar canaletas dos cabos BT", t(8), t(9, 30), 0, 2, CANAL),
+          a("Frente C", "SE 03 / QDC MELI 03", "Fechar canaletas dos cabos BT", t(9, 30), t(11), 0, 2, CANAL),
+          a("Frente C", "SE 04 / QGBT 02", "Fechar canaletas dos cabos BT", t(11), t(12), 0, 2, CANAL),
           lunch("Frente C"),
-          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas (conclusão)", t(13), t(13, 30), 0, 2, "can", CANAL),
-          a("Frente C", "7", "SE 03 / QDC MELI 03", "Apoio ao aterramento", t(13, 30), t(15), 0, 2, "grd", ""),
-          a("Frente C", "", "", "Evidências fotográficas e limpeza", t(15), t(17), 0, 2, "tst", "")
+          a("Frente C", "SE 04 / QGBT 02", "Fechar canaletas (conclusão)", t(13), t(13, 30), 0, 2, CANAL),
+          a("Frente C", "SE 03 / QDC MELI 03", "Apoio ao aterramento", t(13, 30), t(15), 0, 2, ""),
+          a("Frente C", "", "Evidências fotográficas e limpeza", t(15), t(17), 0, 2, "")
         ]
       },
       {
         id: uid(), name: "Parada de Final de Ano", date: "2027-01-01", start: t(8), end: t(17), availEl: 2, availMec: 4, available: 6,
         fronts: ["Frente A", "Frente B"],
         acts: [
-          a("Frente A", "6", "SE 03 / QDC MELI 03", "Abrir valas e instalar eletrodutos rígidos", t(8), t(12), 0, 2, "civ", "Eletroduto rígido, canaleta de piso, cimento e areia"),
+          a("Frente A", "SE 03 / QDC MELI 03", "Abrir valas e instalar eletrodutos rígidos", t(8), t(12), 0, 2, "Eletroduto rígido, canaleta de piso, cimento e areia"),
           lunch("Frente A"),
-          a("Frente A", "6", "SE 03 / QDC MELI 03", "Envelopar e fechar com proteção mecânica", t(13), t(15), 0, 2, "civ", "Cimento, areia, abraçadeiras"),
-          a("Frente A", "", "", "Reserva para pendências da parada de Natal", t(15), t(17), 0, 2, "tst", ""),
-          a("Frente B", "6", "SE 03 / QDC MELI 03", "Isolar e sinalizar o trecho do pátio", t(8), t(9), 0, 2, "civ", "Fita e cones de sinalização"),
-          a("Frente B", "6", "SE 03 / QDC MELI 03", "Retirar Canaflex e passar os cabos", t(9), t(12), 0, 2, "civ", ""),
+          a("Frente A", "SE 03 / QDC MELI 03", "Envelopar e fechar com proteção mecânica", t(13), t(15), 0, 2, "Cimento, areia, abraçadeiras"),
+          a("Frente A", "", "Reserva para pendências da parada de Natal", t(15), t(17), 0, 2, ""),
+          a("Frente B", "SE 03 / QDC MELI 03", "Isolar e sinalizar o trecho do pátio", t(8), t(9), 0, 2, "Fita e cones de sinalização"),
+          a("Frente B", "SE 03 / QDC MELI 03", "Retirar Canaflex e passar os cabos", t(9), t(12), 0, 2, ""),
           lunch("Frente B"),
-          a("Frente B", "6", "SE 03 / QDC MELI 03", "Acabamento e proteção mecânica", t(13), t(15), 0, 2, "civ", "Abraçadeiras"),
-          a("Frente B", "", "", "Testes de isolação e evidências", t(15), t(17), 2, 0, "tst", "")
+          a("Frente B", "SE 03 / QDC MELI 03", "Acabamento e proteção mecânica", t(13), t(15), 0, 2, "Abraçadeiras"),
+          a("Frente B", "", "Testes de isolação e evidências", t(15), t(17), 2, 0, "")
         ]
       }
     ]
@@ -286,6 +281,8 @@ function normalize(st) {
       if (x.mec == null) x.mec = 0;
       x.people = x.el + x.mec;
       if (x.pt == null) x.pt = "";
+      delete x.item;
+      x.type = (x.type === "lunch" || isPause(x.name)) ? "lunch" : typeOf(x);
     });
   });
   return st;
@@ -534,7 +531,6 @@ function renderGantt() {
   html += `<div class="summary">
     <span>Atividades: <strong>${real.length}</strong></span>
     <span>Exigem PT: <strong>${ptCount}</strong></span>
-    <span>Execução: <strong>Área Desenergizada (AD)</strong></span>
     <span>Pico de técnicos: <strong>${peak}</strong> de ${totalAvail} (elétricos ${peakEl}/${d.availEl}, mecânicos ${peakMec}/${d.availMec})</span>
     <span>Total: <strong>${personHours.toFixed(1).replace(".", ",")} h</strong> de mão de obra</span>
   </div>`;
@@ -553,10 +549,9 @@ function renderGantt() {
       html += `<div class="row"><div class="label">${esc(f)}<small>até ${ppl} técnico(s) por vez</small></div><div class="track" style="height:${h}px">${grid}`;
       sorted.forEach(x => {
         const narrow = (x.e - x.s) < 45;
-        const tip = `${hhmm(x.s)} às ${hhmm(x.e)} | ${x.name}${x.place ? " | " + x.place : ""} | ${x.el} elétrico(s) + ${x.mec} mecânico(s)${x.type !== "lunch" ? " | PT: " + ptLabel(x) : ""} | AD${x.material ? " | Material: " + x.material : ""}`;
-        const title = x.type === "lunch" ? esc(x.name) : `${x.item ? "Item " + esc(x.item) : "Atividade"}`;
+        const tip = `${hhmm(x.s)} às ${hhmm(x.e)} | ${x.name}${x.place ? " | " + x.place : ""} | ${x.el} elétrico(s) + ${x.mec} mecânico(s)${x.type !== "lunch" ? " | PT: " + ptLabel(x) : ""}${x.material ? " | Material: " + x.material : ""}`;
         html += `<button type="button" class="bar ${x.type}" data-id="${x.id}" title="${esc(tip)}" style="left:${pct(x.s - S)};width:calc(${pct(x.e - x.s)} - 2px);top:${4 + x.__lane * 52}px">`
-          + (narrow ? "" : `<b>${title}</b>${x.type === "lunch" ? "" : esc(x.name)}`) + `</button>`;
+          + (narrow ? "" : `<b>${esc(x.name)}</b>`) + `</button>`;
       });
       html += `</div></div>`;
     });
@@ -603,9 +598,9 @@ function renderTable() {
   $("fCount").textContent = (filt.tec || filt.pt || filt.loc) ? `Mostrando ${list.length} de ${all.length} atividades` : `${all.length} atividades`;
   if (!all.length) { wrap.innerHTML = `<div class="empty">Nenhuma atividade cadastrada. Preencha o formulário ao lado e clique em Adicionar.</div>`; return; }
   if (!list.length) { wrap.innerHTML = `<div class="empty">Nenhuma atividade com esses filtros. Use "Limpar filtros" para ver todas.</div>`; return; }
-  wrap.innerHTML = `<table><thead><tr><th>Início</th><th>Fim</th><th>Frente</th><th>Item</th><th>Local</th><th>Atividade</th><th class="num" title="Qtd. Téc. Elétricos">Elétricos</th><th class="num" title="Qtd. Téc. Mecânicos">Mecânicos</th><th class="num">PT</th><th>Material</th><th></th></tr></thead><tbody>`
+  wrap.innerHTML = `<table><thead><tr><th>Início</th><th>Fim</th><th>Frente</th><th>Local</th><th>Atividade</th><th class="num" title="Qtd. Téc. Elétricos">Elétricos</th><th class="num" title="Qtd. Téc. Mecânicos">Mecânicos</th><th class="num">PT</th><th>Material</th><th></th></tr></thead><tbody>`
     + list.map(x => `<tr>
-      <td>${hhmm(x.s)}</td><td>${hhmm(x.e)}</td><td>${esc(x.front)}</td><td>${esc(x.item)}</td>
+      <td>${hhmm(x.s)}</td><td>${hhmm(x.e)}</td><td>${esc(x.front)}</td>
       <td>${x.place ? esc(x.place) : "-"}</td>
       <td>${esc(x.name)}</td>
       <td class="num">${x.type === "lunch" ? "-" : x.el}</td><td class="num">${x.type === "lunch" ? "-" : x.mec}</td>
@@ -636,13 +631,11 @@ function renderFormOptions() {
   sel.value = d.fronts.includes(prev) ? prev : (d.fronts[0] || "__new__");
   $("newFrontWrap").hidden = sel.value !== "__new__";
 }
-$("fType").innerHTML = Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 $("fFront").onchange = () => { $("newFrontWrap").hidden = $("fFront").value !== "__new__"; };
-$("fType").onchange = () => { if ($("fType").value === "lunch") { $("fEl").value = 0; $("fMec").value = 0; $("fPt").value = ""; } };
 
 function showFormError(msg) { const el = $("formError"); el.hidden = !msg; el.textContent = msg || ""; }
 function resetForm(keepTimes) {
-  $("fItem").value = ""; $("fPlace").value = ""; $("fName").value = ""; $("fMaterial").value = "";
+  $("fPlace").value = ""; $("fName").value = ""; $("fMaterial").value = "";
   $("fNewFront").value = ""; $("fPt").value = "";
   if (!keepTimes) { $("fStart").value = hhmm(day().start); $("fEnd").value = hhmm(Math.min(day().start + 60, day().end)); }
   editingId = null;
@@ -656,9 +649,9 @@ function startEdit(id) {
   editingId = id;
   renderFormOptions();
   $("fFront").value = x.front; $("newFrontWrap").hidden = true;
-  $("fItem").value = x.item; $("fPlace").value = x.place; $("fName").value = x.name;
+  $("fPlace").value = x.place; $("fName").value = x.name;
   $("fStart").value = hhmm(x.s); $("fEnd").value = hhmm(x.e);
-  $("fEl").value = x.el; $("fMec").value = x.mec; $("fType").value = x.type; $("fPt").value = x.pt || "";
+  $("fEl").value = x.el; $("fMec").value = x.mec; $("fPt").value = x.pt || "";
   $("fMaterial").value = x.material;
   $("formTitle").textContent = "Editar atividade";
   $("btnSave").textContent = "Salvar alterações";
@@ -673,8 +666,9 @@ function saveActivity() {
   let front = $("fFront").value;
   if (front === "__new__") front = $("fNewFront").value.trim();
   const s = toMin($("fStart").value), e = toMin($("fEnd").value);
-  const el = parseInt($("fEl").value) || 0, mec = parseInt($("fMec").value) || 0;
-  const type = $("fType").value;
+  const name = $("fName").value.trim(), pause = isPause(name);
+  const el = pause ? 0 : (parseInt($("fEl").value) || 0), mec = pause ? 0 : (parseInt($("fMec").value) || 0);
+  const type = typeOf({ name, el, mec });
   const pt = $("fPt").value;
   if (!front) return showFormError("Informe o nome da frente de trabalho.");
   if (!$("fName").value.trim()) return showFormError("Informe o nome da atividade.");
@@ -685,7 +679,7 @@ function saveActivity() {
   if (type !== "lunch" && !pt) return showFormError("Informe se é necessário PT (Sim ou Não).");
   snap();
   if (!d.fronts.includes(front)) d.fronts.push(front);
-  const data = { front, item: $("fItem").value.trim(), place: $("fPlace").value.trim(), name: $("fName").value.trim(), s, e, el, mec, people: el + mec, type, pt: type === "lunch" ? "" : pt, material: $("fMaterial").value.trim() };
+  const data = { front, place: $("fPlace").value.trim(), name: $("fName").value.trim(), s, e, el, mec, people: el + mec, type, pt: type === "lunch" ? "" : pt, material: $("fMaterial").value.trim() };
   if (editingId) {
     Object.assign(d.acts.find(v => v.id === editingId), data);
     resetForm(false);
@@ -696,7 +690,7 @@ function saveActivity() {
     resetForm(true);
     $("fStart").value = hhmm(e); $("fEnd").value = hhmm(Math.min(e + 60, 24 * 60 - 1));
     commit("Atividade adicionada.");
-    $("fItem").focus();
+    $("fName").focus();
   }
 }
 $("btnSave").onclick = saveActivity;
@@ -712,8 +706,8 @@ function download(name, mime, content) {
   link.href = url; link.download = name; document.body.appendChild(link); link.click();
   setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 500);
 }
-const EXP_COLS = ["Frente", "Item", "Local", "Atividade", "Início", "Fim", "Téc. Elétricos", "Téc. Mecânicos", "Total de técnicos", "Tipo", "PT", "Execução", "Material"];
-const expRow = x => [x.front, x.item, x.place, x.name, hhmm(x.s), hhmm(x.e), x.type === "lunch" ? "" : x.el, x.type === "lunch" ? "" : x.mec, x.type === "lunch" ? "" : x.people, TYPES[x.type], ptLabel(x), "Área Desenergizada (AD)", x.material];
+const EXP_COLS = ["Frente", "Local", "Atividade", "Início", "Fim", "Téc. Elétricos", "Téc. Mecânicos", "Total de técnicos", "Tipo", "PT", "Material"];
+const expRow = x => [x.front, x.place, x.name, hhmm(x.s), hhmm(x.e), x.type === "lunch" ? "" : x.el, x.type === "lunch" ? "" : x.mec, x.type === "lunch" ? "" : x.people, TYPES[x.type], ptLabel(x), x.material];
 const sortedActs = d => [...d.acts].sort((p, q) => p.s - q.s || d.fronts.indexOf(p.front) - d.fronts.indexOf(q.front));
 
 $("btnCsv").onclick = () => {
@@ -736,7 +730,7 @@ $("btnXlsx").onclick = () => {
     state.days.forEach(d => {
       const aoa = [EXP_COLS, ...sortedActs(d).map(expRow)];
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws["!cols"] = [14, 7, 24, 48, 8, 8, 14, 15, 16, 30, 14, 24, 50].map(w => ({ wch: w }));
+      ws["!cols"] = [14, 24, 48, 8, 8, 14, 15, 16, 22, 14, 50].map(w => ({ wch: w }));
       XLSX.utils.book_append_sheet(wb, ws, sheetName(d, used));
     });
     XLSX.writeFile(wb, "cronograma_manutencao.xlsx");
