@@ -100,6 +100,13 @@
   td.num, th.num { text-align: center; }
   .empty { color: var(--muted); padding: 18px 4px; }
 
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+  .modal-bg.show { display: flex; }
+  .modal { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 10px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  .modal h3 { margin: 0 0 8px; font-size: 1.1rem; }
+  .modal p { margin: 0 0 16px; color: var(--muted); }
+  .modal .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn.confirm { background: var(--warn); color: #fff; border-color: var(--warn); }
   .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 10px 14px; border-radius: 8px; display: none; gap: 12px; align-items: center; z-index: 20; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
   .toast.show { display: flex; }
   .toast button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
@@ -195,6 +202,16 @@
       </div>
       <div class="fcount" id="fCount"></div>
       <div class="scroll" id="tableWrap"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-bg" id="confirmBg">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+    <h3 id="confirmTitle">Tem certeza?</h3>
+    <p id="confirmMsg"></p>
+    <div class="actions">
+      <button class="btn" type="button" id="confirmNo">Cancelar</button>
+      <button class="btn confirm" type="button" id="confirmYes">Excluir</button>
     </div>
   </div>
 </div>
@@ -410,6 +427,23 @@ document.getElementById("toastUndo").onclick = () => {
   commit();
 };
 
+/* ---------- Confirmação antes de excluir ---------- */
+let confirmAction = null;
+function askConfirm(message, onYes) {
+  confirmAction = onYes;
+  document.getElementById("confirmMsg").textContent = message;
+  document.getElementById("confirmBg").classList.add("show");
+  document.getElementById("confirmNo").focus();
+}
+function closeConfirm() {
+  confirmAction = null;
+  document.getElementById("confirmBg").classList.remove("show");
+}
+document.getElementById("confirmNo").onclick = closeConfirm;
+document.getElementById("confirmYes").onclick = () => { const fn = confirmAction; closeConfirm(); if (fn) fn(); };
+document.getElementById("confirmBg").addEventListener("click", ev => { if (ev.target.id === "confirmBg") closeConfirm(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && confirmAction) closeConfirm(); });
+
 const day = () => state.days[cur];
 const newDay = () => ({ id: uid(), name: "Nova manutenção", date: "", start: t(8), end: t(17), availEl: 2, availMec: 2, available: 4, fronts: ["Frente A"], acts: [] });
 
@@ -452,17 +486,23 @@ function renderDayCfg() {
   bind("dEl", v => { d.availEl = Math.max(0, parseInt(v) || 0); d.available = d.availEl + d.availMec; });
   bind("dMec", v => { d.availMec = Math.max(0, parseInt(v) || 0); d.available = d.availEl + d.availMec; });
   document.querySelectorAll(".chip button").forEach(b => b.onclick = () => {
-    snap();
-    d.fronts = d.fronts.filter(f => f !== b.dataset.front);
-    d.acts = d.acts.filter(x => x.front !== b.dataset.front);
-    commit("Frente removida.");
+    const front = b.dataset.front;
+    const n = d.acts.filter(x => x.front === front).length;
+    askConfirm(`Excluir a frente "${front}"${n ? " e as " + n + " atividade(s) dela" : ""}? Essa ação afeta todas as pessoas que usam o cronograma.`, () => {
+      snap();
+      d.fronts = d.fronts.filter(f => f !== front);
+      d.acts = d.acts.filter(x => x.front !== front);
+      commit("Frente removida.");
+    });
   });
   document.getElementById("btnDelDay").onclick = () => {
-    snap();
-    state.days.splice(cur, 1);
-    if (!state.days.length) state.days.push(newDay());
-    cur = Math.max(0, cur - 1); editingId = null;
-    commit("Parada excluída.");
+    askConfirm(`Excluir a parada "${d.name}" inteira, com ${d.acts.length} atividade(s) e ${d.fronts.length} frente(s)? Essa ação afeta todas as pessoas que usam o cronograma.`, () => {
+      snap();
+      state.days.splice(cur, 1);
+      if (!state.days.length) state.days.push(newDay());
+      cur = Math.max(0, cur - 1); editingId = null;
+      commit("Parada excluída.");
+    });
   };
 }
 
@@ -610,10 +650,14 @@ function renderTable() {
     </tr>`).join("") + `</tbody></table>`;
   wrap.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
   wrap.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
-    snap();
-    d.acts = d.acts.filter(x => x.id !== b.dataset.del);
-    if (editingId === b.dataset.del) editingId = null;
-    commit("Atividade excluída.");
+    const id = b.dataset.del;
+    const x = d.acts.find(v => v.id === id); if (!x) return;
+    askConfirm(`Excluir a atividade "${x.name}" (${hhmm(x.s)} às ${hhmm(x.e)}, ${x.front})?`, () => {
+      snap();
+      d.acts = d.acts.filter(v => v.id !== id);
+      if (editingId === id) editingId = null;
+      commit("Atividade excluída.");
+    });
   });
 }
 
