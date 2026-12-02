@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema de cronograma de paradas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root {
     --bg: #eef0f2; --surface: #ffffff; --ink: #1b2430; --muted: #5c6773;
@@ -51,11 +52,8 @@
   input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
   textarea { resize: vertical; min-height: 54px; }
   .grid { display: grid; gap: 10px; }
-  .g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .field.check { display: flex; align-items: center; gap: 8px; padding-top: 22px; }
-  .field.check input { width: auto; }
-  .field.check label { margin: 0; color: var(--ink); }
 
   .scroll { overflow-x: auto; }
   .gantt { min-width: 900px; }
@@ -87,25 +85,34 @@
   .summary { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; font-size: 0.9rem; color: var(--muted); }
   .summary strong { color: var(--ink); }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
   .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 0.82rem; }
   .chip button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; padding: 0 4px; }
+  .totaltec { font-size: 0.88rem; color: var(--muted); margin-right: 8px; }
+  .totaltec strong { color: var(--ink); }
 
-  .cols { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .cols { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
+  .fcount { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
   th, td { text-align: left; padding: 7px 8px; border-top: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; border-top: none; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
   td.act { white-space: nowrap; }
+  td.num, th.num { text-align: center; }
   .empty { color: var(--muted); padding: 18px 4px; }
 
   .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 10px 14px; border-radius: 8px; display: none; gap: 12px; align-items: center; z-index: 20; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
   .toast.show { display: flex; }
   .toast button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
 
-  @media (max-width: 980px) { .cols { grid-template-columns: 1fr; } .g5 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 980px) {
+    .cols { grid-template-columns: 1fr; }
+    .g6 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
   @media print {
     body { background: #fff; }
-    .toolbar, .tabs, .cols .panel:first-child, #daycfg, .toast, .btn, .chips { display: none !important; }
+    .toolbar, .tabs, .cols .panel:first-child, #daycfg, .toast, .btn, .chips, .filters { display: none !important; }
     .cols { display: block; }
     .panel { border: none; padding: 0; }
   }
@@ -117,6 +124,7 @@
   <p class="sub">Cadastre as atividades, os horários e a quantidade de técnicos. O Gantt, o resumo e os alertas de conflito se atualizam sozinhos.</p>
 
   <div class="toolbar">
+    <button class="btn" id="btnXlsx">Exportar para Excel</button>
     <button class="btn" id="btnCsv">Exportar planilha (CSV)</button>
     <button class="btn" id="btnPrint">Imprimir</button>
     <span class="sync" id="syncStatus" role="status"></span>
@@ -150,8 +158,14 @@
             <div class="field"><label for="fEnd">Fim *</label><input id="fEnd" type="time" step="300" required value="09:00"></div>
           </div>
           <div class="grid g2">
-            <div class="field"><label for="fPeople">Técnicos *</label><input id="fPeople" type="number" min="0" max="99" value="2" required></div>
+            <div class="field"><label for="fEl">Qtd. Téc. Elétricos *</label><input id="fEl" type="number" min="0" max="99" value="2"></div>
+            <div class="field"><label for="fMec">Qtd. Téc. Mecânicos *</label><input id="fMec" type="number" min="0" max="99" value="0"></div>
+          </div>
+          <div class="grid g2">
             <div class="field"><label for="fType">Tipo (cor)</label><select id="fType"></select></div>
+            <div class="field"><label for="fPt">É necessário PT? *</label>
+              <select id="fPt"><option value="">Selecione...</option><option value="sim">Sim</option><option value="nao">Não</option></select>
+            </div>
           </div>
           <div class="field"><label for="fMaterial">Material necessário</label><textarea id="fMaterial" placeholder="Ex.: tampas de canaleta, tela anti-roedores"></textarea></div>
           <div id="formError" class="warns" hidden></div>
@@ -165,6 +179,27 @@
 
     <div class="panel">
       <h2>Lista de atividades</h2>
+      <div class="filters">
+        <div class="field"><label for="flTec">Filtro: Técnicos</label>
+          <select id="flTec">
+            <option value="">Todos</option>
+            <option value="el">Com elétricos</option>
+            <option value="mec">Com mecânicos</option>
+            <option value="both">Elétricos e mecânicos</option>
+          </select>
+        </div>
+        <div class="field"><label for="flPt">Filtro: PT</label>
+          <select id="flPt">
+            <option value="">Todos</option>
+            <option value="sim">PT: Sim</option>
+            <option value="nao">PT: Não</option>
+            <option value="ni">Não informado</option>
+          </select>
+        </div>
+        <div class="field"><label for="flLoc">Filtro: Localização</label><select id="flLoc"></select></div>
+        <button class="btn small" type="button" id="flClear">Limpar filtros</button>
+      </div>
+      <div class="fcount" id="fCount"></div>
       <div class="scroll" id="tableWrap"></div>
     </div>
   </div>
@@ -185,65 +220,81 @@ const toMin = v => { if (!v) return NaN; const [h, m] = v.split(":").map(Number)
 const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const hshort = m => { const h = String(Math.floor(m / 60)).padStart(2, "0"); const mm = m % 60; return mm ? h + "h" + String(mm).padStart(2, "0") : h + "h"; };
 const brDate = d => d ? d.split("-").reverse().join("/") : "";
+const ptLabel = x => x.type === "lunch" ? "" : (x.pt === "sim" ? "Sim" : x.pt === "nao" ? "Não" : "Não informado");
 
-function a(front, item, place, name, s, e, people, type, cad, material) {
-  return { id: uid(), front, item, place, name, s, e, people, type, material: material || "" };
+function a(front, item, place, name, s, e, el, mec, type, material) {
+  return { id: uid(), front, item, place, name, s, e, el, mec, people: el + mec, type, pt: "", material: material || "" };
 }
 const GROUND = "Cabo de cobre (seção conforme projeto), conectores e terminais de aterramento, parafusos inox";
 const CANAL = "Tampas de canaleta ou chapa, massa de vedação, tela anti-roedores";
 function seed() {
-  const lunch = f => a(f, "", "", "Almoço", t(12), t(13), 0, "lunch", false, "");
+  const lunch = f => a(f, "", "", "Almoço", t(12), t(13), 0, 0, "lunch", "");
   return {
     days: [
       {
-        id: uid(), name: "Parada de Natal", date: "2026-12-25", start: t(8), end: t(17), available: 6,
+        id: uid(), name: "Parada de Natal", date: "2026-12-25", start: t(8), end: t(17), availEl: 4, availMec: 2, available: 6,
         fronts: ["Frente A", "Frente B", "Frente C"],
         acts: [
-          a("Frente A", "9", "QAC 01 / QGBT 02", "Trocar de posição os disjuntores 125 A e 100 A", t(8), t(10), 2, "crit", true, "Etiquetas, torquímetro, ferramentas isoladas"),
-          a("Frente A", "2", "SE 02 / QGBT 02", "Identificar saídas dos alimentadores (RESERVAS)", t(10), t(11, 30), 2, "idt", true, "Plaquetas de identificação, etiquetadora"),
-          a("Frente A", "8", "QDPORT / QDAPOI", "Reinstalar tampa da canaleta", t(11, 30), t(12), 2, "civ", true, "Tampa da canaleta"),
+          a("Frente A", "9", "QAC 01 / QGBT 02", "Trocar de posição os disjuntores 125 A e 100 A", t(8), t(10), 2, 0, "crit", "Etiquetas, torquímetro, ferramentas isoladas"),
+          a("Frente A", "2", "SE 02 / QGBT 02", "Identificar saídas dos alimentadores (RESERVAS)", t(10), t(11, 30), 2, 0, "idt", "Plaquetas de identificação, etiquetadora"),
+          a("Frente A", "8", "QDPORT / QDAPOI", "Reinstalar tampa da canaleta", t(11, 30), t(12), 2, 0, "civ", "Tampa da canaleta"),
           lunch("Frente A"),
-          a("Frente A", "8", "QDPORT / QDAPOI", "Organizar cabos nas canaletas", t(13), t(14), 2, "civ", true, "Abraçadeiras, organizador de cabos"),
-          a("Frente A", "", "", "Reaperto geral e conferência", t(14), t(15), 2, "tst", true, ""),
-          a("Frente A", "", "", "Testes, termografia e reenergização", t(15), t(17), 2, "tst", true, ""),
-          a("Frente B", "4", "SE 04 / QGBT 02", "Aterrar bandejamento BT (NBR 5410)", t(8), t(11), 2, "grd", true, GROUND),
-          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (NBR 5410)", t(11), t(12), 2, "grd", true, GROUND),
+          a("Frente A", "8", "QDPORT / QDAPOI", "Organizar cabos nas canaletas", t(13), t(14), 2, 0, "civ", "Abraçadeiras, organizador de cabos"),
+          a("Frente A", "", "", "Reaperto geral e conferência", t(14), t(15), 2, 0, "tst", ""),
+          a("Frente A", "", "", "Testes, termografia e reenergização", t(15), t(17), 2, 0, "tst", ""),
+          a("Frente B", "4", "SE 04 / QGBT 02", "Aterrar bandejamento BT (NBR 5410)", t(8), t(11), 2, 0, "grd", GROUND),
+          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (NBR 5410)", t(11), t(12), 2, 0, "grd", GROUND),
           lunch("Frente B"),
-          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (conclusão)", t(13), t(15), 2, "grd", true, GROUND),
-          a("Frente B", "", "", "Medição de continuidade e resistência de aterramento", t(15), t(17), 2, "tst", true, ""),
-          a("Frente C", "1", "SE 02 / QGBT 02", "Fechar canaletas dos cabos BT", t(8), t(9, 30), 2, "can", true, CANAL),
-          a("Frente C", "3", "SE 03 / QDC MELI 03", "Fechar canaletas dos cabos BT", t(9, 30), t(11), 2, "can", true, CANAL),
-          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas dos cabos BT", t(11), t(12), 2, "can", true, CANAL),
+          a("Frente B", "7", "SE 03 / QDC MELI 03", "Aterrar bandejamento BT (conclusão)", t(13), t(15), 2, 0, "grd", GROUND),
+          a("Frente B", "", "", "Medição de continuidade e resistência de aterramento", t(15), t(17), 2, 0, "tst", ""),
+          a("Frente C", "1", "SE 02 / QGBT 02", "Fechar canaletas dos cabos BT", t(8), t(9, 30), 0, 2, "can", CANAL),
+          a("Frente C", "3", "SE 03 / QDC MELI 03", "Fechar canaletas dos cabos BT", t(9, 30), t(11), 0, 2, "can", CANAL),
+          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas dos cabos BT", t(11), t(12), 0, 2, "can", CANAL),
           lunch("Frente C"),
-          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas (conclusão)", t(13), t(13, 30), 2, "can", true, CANAL),
-          a("Frente C", "7", "SE 03 / QDC MELI 03", "Apoio ao aterramento", t(13, 30), t(15), 2, "grd", true, ""),
-          a("Frente C", "", "", "Evidências fotográficas e limpeza", t(15), t(17), 2, "tst", true, "")
+          a("Frente C", "5", "SE 04 / QGBT 02", "Fechar canaletas (conclusão)", t(13), t(13, 30), 0, 2, "can", CANAL),
+          a("Frente C", "7", "SE 03 / QDC MELI 03", "Apoio ao aterramento", t(13, 30), t(15), 0, 2, "grd", ""),
+          a("Frente C", "", "", "Evidências fotográficas e limpeza", t(15), t(17), 0, 2, "tst", "")
         ]
       },
       {
-        id: uid(), name: "Parada de Final de Ano", date: "2027-01-01", start: t(8), end: t(17), available: 4,
+        id: uid(), name: "Parada de Final de Ano", date: "2027-01-01", start: t(8), end: t(17), availEl: 2, availMec: 4, available: 6,
         fronts: ["Frente A", "Frente B"],
         acts: [
-          a("Frente A", "6", "SE 03 / QDC MELI 03", "Abrir valas e instalar eletrodutos rígidos", t(8), t(12), 2, "civ", false, "Eletroduto rígido, canaleta de piso, cimento e areia"),
+          a("Frente A", "6", "SE 03 / QDC MELI 03", "Abrir valas e instalar eletrodutos rígidos", t(8), t(12), 0, 2, "civ", "Eletroduto rígido, canaleta de piso, cimento e areia"),
           lunch("Frente A"),
-          a("Frente A", "6", "SE 03 / QDC MELI 03", "Envelopar e fechar com proteção mecânica", t(13), t(15), 2, "civ", false, "Cimento, areia, abraçadeiras"),
-          a("Frente A", "", "", "Reserva para pendências da parada de Natal", t(15), t(17), 2, "tst", false, ""),
-          a("Frente B", "6", "SE 03 / QDC MELI 03", "Isolar e sinalizar o trecho do pátio", t(8), t(9), 2, "civ", false, "Fita e cones de sinalização"),
-          a("Frente B", "6", "SE 03 / QDC MELI 03", "Retirar Canaflex e passar os cabos", t(9), t(12), 2, "civ", false, ""),
+          a("Frente A", "6", "SE 03 / QDC MELI 03", "Envelopar e fechar com proteção mecânica", t(13), t(15), 0, 2, "civ", "Cimento, areia, abraçadeiras"),
+          a("Frente A", "", "", "Reserva para pendências da parada de Natal", t(15), t(17), 0, 2, "tst", ""),
+          a("Frente B", "6", "SE 03 / QDC MELI 03", "Isolar e sinalizar o trecho do pátio", t(8), t(9), 0, 2, "civ", "Fita e cones de sinalização"),
+          a("Frente B", "6", "SE 03 / QDC MELI 03", "Retirar Canaflex e passar os cabos", t(9), t(12), 0, 2, "civ", ""),
           lunch("Frente B"),
-          a("Frente B", "6", "SE 03 / QDC MELI 03", "Acabamento e proteção mecânica", t(13), t(15), 2, "civ", false, "Abraçadeiras"),
-          a("Frente B", "", "", "Testes de isolação e evidências", t(15), t(17), 2, "tst", false, "")
+          a("Frente B", "6", "SE 03 / QDC MELI 03", "Acabamento e proteção mecânica", t(13), t(15), 0, 2, "civ", "Abraçadeiras"),
+          a("Frente B", "", "", "Testes de isolação e evidências", t(15), t(17), 2, 0, "tst", "")
         ]
       }
     ]
   };
 }
 
+// Converte dados antigos (sem técnicos elétricos/mecânicos e sem PT) para o formato novo.
+function normalize(st) {
+  st.days.forEach(d => {
+    if (d.availEl == null) { d.availEl = d.available || 0; }
+    if (d.availMec == null) d.availMec = 0;
+    d.available = d.availEl + d.availMec;
+    d.acts.forEach(x => {
+      if (x.el == null) { x.el = x.people || 0; x.mec = 0; }
+      if (x.mec == null) x.mec = 0;
+      x.people = x.el + x.mec;
+      if (x.pt == null) x.pt = "";
+    });
+  });
+  return st;
+}
+
 let state, cur = 0, editingId = null, undoSnap = null, toastTimer = null;
+const filt = { tec: "", pt: "", loc: "" };
 
 /* ---------- Supabase (salvamento online compartilhado) ---------- */
-// Preencha as duas linhas abaixo com os dados do seu projeto no Supabase
-// (Project Settings > API): "Project URL" e a chave "anon public" (ou "publishable").
 const SUPABASE_URL = "https://qxgquziixmctyetwtbhe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_rdOHDEQJB8MxaPjiIBklDg_CcO_aw5i";
 const TABLE = "cronograma";
@@ -332,7 +383,7 @@ function startPolling() {
       const row = await cloudLoad();
       if (row && row.updated_at !== lastRemote && row.data && row.data.days && row.data.days.length) {
         lastRemote = row.updated_at;
-        state = row.data;
+        state = normalize(row.data);
         cur = Math.min(cur, state.days.length - 1);
         renderAll();
         setStatus("Atualizado com as alterações de outra pessoa", "ok");
@@ -355,7 +406,7 @@ function showToast(msg) {
 }
 document.getElementById("toastUndo").onclick = () => {
   if (!undoSnap) return;
-  state = JSON.parse(undoSnap); undoSnap = null;
+  state = normalize(JSON.parse(undoSnap)); undoSnap = null;
   cur = Math.min(cur, state.days.length - 1);
   editingId = null;
   document.getElementById("toast").classList.remove("show");
@@ -363,17 +414,18 @@ document.getElementById("toastUndo").onclick = () => {
 };
 
 const day = () => state.days[cur];
+const newDay = () => ({ id: uid(), name: "Nova manutenção", date: "", start: t(8), end: t(17), availEl: 2, availMec: 2, available: 4, fronts: ["Frente A"], acts: [] });
 
 /* ---------- Abas ---------- */
 function renderTabs() {
   const el = document.getElementById("tabs");
   el.innerHTML = state.days.map((d, i) =>
     `<button class="tab" role="tab" aria-selected="${i === cur}" data-i="${i}">${esc(d.name)}${d.date ? " - " + brDate(d.date) : ""}</button>`
-  ).join("") + `<button class="btn" id="btnNewDay">+ Nova parada</button>`;
+  ).join("") + `<button class="btn" id="btnNewDay">+ Nova Manutenção</button>`;
   el.querySelectorAll(".tab").forEach(b => b.onclick = () => { cur = +b.dataset.i; editingId = null; renderAll(); });
   document.getElementById("btnNewDay").onclick = () => {
     snap();
-    state.days.push({ id: uid(), name: "Nova parada", date: "", start: t(8), end: t(17), available: 4, fronts: ["Frente A"], acts: [] });
+    state.days.push(newDay());
     cur = state.days.length - 1; commit();
   };
 }
@@ -383,15 +435,16 @@ function renderDayCfg() {
   const d = day();
   document.getElementById("daycfg").innerHTML = `
     <h2>Dados da parada</h2>
-    <div class="grid g5">
+    <div class="grid g6">
       <div class="field"><label for="dName">Nome</label><input id="dName" value="${esc(d.name)}"></div>
       <div class="field"><label for="dDate">Data</label><input id="dDate" type="date" value="${esc(d.date)}"></div>
       <div class="field"><label for="dStart">Início da janela</label><input id="dStart" type="time" value="${hhmm(d.start)}"></div>
       <div class="field"><label for="dEnd">Fim da janela</label><input id="dEnd" type="time" value="${hhmm(d.end)}"></div>
-      <div class="field"><label for="dAvail">Técnicos disponíveis</label><input id="dAvail" type="number" min="1" max="99" value="${d.available}"></div>
+      <div class="field"><label for="dEl">Qtd. Téc. Elétricos</label><input id="dEl" type="number" min="0" max="99" value="${d.availEl}"></div>
+      <div class="field"><label for="dMec">Qtd. Téc. Mecânicos</label><input id="dMec" type="number" min="0" max="99" value="${d.availMec}"></div>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; flex-wrap:wrap; gap:8px;">
-      <div class="chips" style="margin:0">${d.fronts.map(f => `<span class="chip">${esc(f)}<button title="Remover frente e suas atividades" data-front="${esc(f)}" aria-label="Remover ${esc(f)}">&times;</button></span>`).join("")}</div>
+      <div class="chips" style="margin:0"><span class="totaltec">Total de técnicos: <strong>${d.availEl + d.availMec}</strong></span>${d.fronts.map(f => `<span class="chip">${esc(f)}<button title="Remover frente e suas atividades" data-front="${esc(f)}" aria-label="Remover ${esc(f)}">&times;</button></span>`).join("")}</div>
       <button class="btn danger small" id="btnDelDay">Excluir esta parada</button>
     </div>`;
   const bind = (id, fn) => document.getElementById(id).addEventListener("change", e => { fn(e.target.value); persist(); renderAll(); });
@@ -399,7 +452,8 @@ function renderDayCfg() {
   bind("dDate", v => d.date = v);
   bind("dStart", v => { const m = toMin(v); if (!isNaN(m)) d.start = m; });
   bind("dEnd", v => { const m = toMin(v); if (!isNaN(m) && m > d.start) d.end = m; });
-  bind("dAvail", v => d.available = Math.max(1, parseInt(v) || 1));
+  bind("dEl", v => { d.availEl = Math.max(0, parseInt(v) || 0); d.available = d.availEl + d.availMec; });
+  bind("dMec", v => { d.availMec = Math.max(0, parseInt(v) || 0); d.available = d.availEl + d.availMec; });
   document.querySelectorAll(".chip button").forEach(b => b.onclick = () => {
     snap();
     d.fronts = d.fronts.filter(f => f !== b.dataset.front);
@@ -409,7 +463,7 @@ function renderDayCfg() {
   document.getElementById("btnDelDay").onclick = () => {
     snap();
     state.days.splice(cur, 1);
-    if (!state.days.length) state.days.push({ id: uid(), name: "Nova parada", date: "", start: t(8), end: t(17), available: 4, fronts: ["Frente A"], acts: [] });
+    if (!state.days.length) state.days.push(newDay());
     cur = Math.max(0, cur - 1); editingId = null;
     commit("Parada excluída.");
   };
@@ -435,11 +489,20 @@ function lanesFor(list) {
 function loadBySlot(d, S, E) {
   const slots = [];
   for (let m = S; m < E; m += 30) {
-    let sum = 0;
-    d.acts.forEach(x => { if (x.type !== "lunch" && x.s < m + 30 && x.e > m) sum += x.people; });
-    slots.push({ m, sum });
+    let el = 0, mec = 0;
+    d.acts.forEach(x => { if (x.type !== "lunch" && x.s < m + 30 && x.e > m) { el += x.el; mec += x.mec; } });
+    slots.push({ m, el, mec, sum: el + mec });
   }
   return slots;
+}
+function overWarnings(slots, key, avail, label) {
+  const out = [];
+  let g = null;
+  slots.filter(s => s[key] > avail).forEach(s => {
+    if (g && g.end === s.m) { g.end = s.m + 30; g.max = Math.max(g.max, s[key]); }
+    else { g = { start: s.m, end: s.m + 30, max: s[key] }; out.push(g); }
+  });
+  return out.map(g => `Das ${hshort(g.start)} às ${hshort(g.end)} há até ${g.max} técnicos ${label} escalados, e só ${avail} estão disponíveis.`);
 }
 function renderGantt() {
   const d = day(), [S, E] = range(d), SPAN = E - S;
@@ -452,15 +515,15 @@ function renderGantt() {
   const personHours = real.reduce((s, x) => s + x.people * (x.e - x.s) / 60, 0);
   const slots = loadBySlot(d, S, E);
   const peak = Math.max(0, ...slots.map(s => s.sum));
+  const peakEl = Math.max(0, ...slots.map(s => s.el));
+  const peakMec = Math.max(0, ...slots.map(s => s.mec));
+  const ptCount = real.filter(x => x.pt === "sim").length;
+  const totalAvail = d.availEl + d.availMec;
 
   // Alertas
   const warns = [];
-  const over = slots.filter(s => s.sum > d.available);
-  if (over.length) {
-    const groups = []; let g = null;
-    over.forEach(s => { if (g && g.end === s.m) { g.end = s.m + 30; g.max = Math.max(g.max, s.sum); } else { g = { start: s.m, end: s.m + 30, max: s.sum }; groups.push(g); } });
-    groups.forEach(g => warns.push(`Das ${hshort(g.start)} às ${hshort(g.end)} há até ${g.max} técnicos escalados, e só ${d.available} estão disponíveis.`));
-  }
+  warns.push(...overWarnings(slots, "el", d.availEl, "elétricos"));
+  warns.push(...overWarnings(slots, "mec", d.availMec, "mecânicos"));
   d.acts.forEach(x => { if (x.s < d.start || x.e > d.end) warns.push(`"${x.name}" (${hhmm(x.s)}-${hhmm(x.e)}) está fora da janela da parada (${hhmm(d.start)}-${hhmm(d.end)}).`); });
   d.fronts.forEach(f => {
     const list = d.acts.filter(x => x.front === f && x.type !== "lunch").sort((p, q) => p.s - q.s);
@@ -470,8 +533,9 @@ function renderGantt() {
   let html = `<h2>Gantt - ${esc(d.name)}${d.date ? " (" + brDate(d.date) + ")" : ""}</h2>`;
   html += `<div class="summary">
     <span>Atividades: <strong>${real.length}</strong></span>
+    <span>Exigem PT: <strong>${ptCount}</strong></span>
     <span>Execução: <strong>Área Desenergizada (AD)</strong></span>
-    <span>Pico de técnicos: <strong>${peak}</strong> de ${d.available}</span>
+    <span>Pico de técnicos: <strong>${peak}</strong> de ${totalAvail} (elétricos ${peakEl}/${d.availEl}, mecânicos ${peakMec}/${d.availMec})</span>
     <span>Total: <strong>${personHours.toFixed(1).replace(".", ",")} h</strong> de mão de obra</span>
   </div>`;
   if (warns.length) html += `<div class="warns"><strong>Atenção</strong><ul>${warns.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
@@ -489,7 +553,7 @@ function renderGantt() {
       html += `<div class="row"><div class="label">${esc(f)}<small>até ${ppl} técnico(s) por vez</small></div><div class="track" style="height:${h}px">${grid}`;
       sorted.forEach(x => {
         const narrow = (x.e - x.s) < 45;
-        const tip = `${hhmm(x.s)} às ${hhmm(x.e)} | ${x.name}${x.place ? " | " + x.place : ""} | ${x.people} técnico(s) | AD${x.material ? " | Material: " + x.material : ""}`;
+        const tip = `${hhmm(x.s)} às ${hhmm(x.e)} | ${x.name}${x.place ? " | " + x.place : ""} | ${x.el} elétrico(s) + ${x.mec} mecânico(s)${x.type !== "lunch" ? " | PT: " + ptLabel(x) : ""} | AD${x.material ? " | Material: " + x.material : ""}`;
         const title = x.type === "lunch" ? esc(x.name) : `${x.item ? "Item " + esc(x.item) : "Atividade"}`;
         html += `<button type="button" class="bar ${x.type}" data-id="${x.id}" title="${esc(tip)}" style="left:${pct(x.s - S)};width:calc(${pct(x.e - x.s)} - 2px);top:${4 + x.__lane * 52}px">`
           + (narrow ? "" : `<b>${title}</b>${x.type === "lunch" ? "" : esc(x.name)}`) + `</button>`;
@@ -498,8 +562,9 @@ function renderGantt() {
     });
     html += `<div class="row load"><div class="label">Técnicos em campo<small>a cada 30 min</small></div><div class="track">`;
     slots.forEach(s => {
-      const cls = s.sum > d.available ? "over" : (s.sum > 0 ? "ok" : "");
-      html += `<div class="cell ${cls}" style="left:${pct(s.m - S)};width:${pct(30)}" title="${hhmm(s.m)}: ${s.sum} técnico(s)">${s.sum || ""}</div>`;
+      const over = s.el > d.availEl || s.mec > d.availMec;
+      const cls = over ? "over" : (s.sum > 0 ? "ok" : "");
+      html += `<div class="cell ${cls}" style="left:${pct(s.m - S)};width:${pct(30)}" title="${hhmm(s.m)}: ${s.el} elétrico(s) e ${s.mec} mecânico(s)">${s.sum || ""}</div>`;
     });
     html += `</div></div></div></div>`;
   }
@@ -508,17 +573,44 @@ function renderGantt() {
   document.querySelectorAll(".bar").forEach(b => b.onclick = () => startEdit(b.dataset.id));
 }
 
-/* ---------- Tabela ---------- */
+/* ---------- Tabela e filtros ---------- */
+function passFilters(x) {
+  if (filt.tec === "el" && !(x.el > 0)) return false;
+  if (filt.tec === "mec" && !(x.mec > 0)) return false;
+  if (filt.tec === "both" && !(x.el > 0 && x.mec > 0)) return false;
+  if (filt.pt === "sim" && x.pt !== "sim") return false;
+  if (filt.pt === "nao" && x.pt !== "nao") return false;
+  if (filt.pt === "ni" && (x.pt || x.type === "lunch")) return false;
+  if (filt.loc === "__none__" && x.place) return false;
+  if (filt.loc && filt.loc !== "__none__" && x.place !== filt.loc) return false;
+  return true;
+}
+function renderFilters(d) {
+  const locs = [...new Set(d.acts.map(x => x.place).filter(Boolean))].sort((p, q) => p.localeCompare(q, "pt-BR"));
+  if (filt.loc && filt.loc !== "__none__" && !locs.includes(filt.loc)) filt.loc = "";
+  $("flLoc").innerHTML = `<option value="">Todas</option><option value="__none__">Sem local informado</option>`
+    + locs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+  $("flLoc").value = filt.loc;
+  $("flTec").value = filt.tec;
+  $("flPt").value = filt.pt;
+}
 function renderTable() {
   const d = day();
-  const list = [...d.acts].sort((x, y) => x.s - y.s || d.fronts.indexOf(x.front) - d.fronts.indexOf(y.front));
+  renderFilters(d);
+  const all = [...d.acts].sort((x, y) => x.s - y.s || d.fronts.indexOf(x.front) - d.fronts.indexOf(y.front));
+  const list = all.filter(passFilters);
   const wrap = document.getElementById("tableWrap");
-  if (!list.length) { wrap.innerHTML = `<div class="empty">Nenhuma atividade cadastrada. Preencha o formulário ao lado e clique em Adicionar.</div>`; return; }
-  wrap.innerHTML = `<table><thead><tr><th>Início</th><th>Fim</th><th>Frente</th><th>Item</th><th>Atividade</th><th>Téc.</th><th>Material</th><th></th></tr></thead><tbody>`
+  $("fCount").textContent = (filt.tec || filt.pt || filt.loc) ? `Mostrando ${list.length} de ${all.length} atividades` : `${all.length} atividades`;
+  if (!all.length) { wrap.innerHTML = `<div class="empty">Nenhuma atividade cadastrada. Preencha o formulário ao lado e clique em Adicionar.</div>`; return; }
+  if (!list.length) { wrap.innerHTML = `<div class="empty">Nenhuma atividade com esses filtros. Use "Limpar filtros" para ver todas.</div>`; return; }
+  wrap.innerHTML = `<table><thead><tr><th>Início</th><th>Fim</th><th>Frente</th><th>Item</th><th>Local</th><th>Atividade</th><th class="num" title="Qtd. Téc. Elétricos">Elétricos</th><th class="num" title="Qtd. Téc. Mecânicos">Mecânicos</th><th class="num">PT</th><th>Material</th><th></th></tr></thead><tbody>`
     + list.map(x => `<tr>
       <td>${hhmm(x.s)}</td><td>${hhmm(x.e)}</td><td>${esc(x.front)}</td><td>${esc(x.item)}</td>
-      <td>${esc(x.name)}${x.place ? `<br><small style="color:var(--muted)">${esc(x.place)}</small>` : ""}</td>
-      <td>${x.type === "lunch" ? "-" : x.people}</td><td>${esc(x.material)}</td>
+      <td>${x.place ? esc(x.place) : "-"}</td>
+      <td>${esc(x.name)}</td>
+      <td class="num">${x.type === "lunch" ? "-" : x.el}</td><td class="num">${x.type === "lunch" ? "-" : x.mec}</td>
+      <td class="num">${x.type === "lunch" ? "-" : (x.pt === "sim" ? "Sim" : x.pt === "nao" ? "Não" : "-")}</td>
+      <td>${esc(x.material)}</td>
       <td class="act"><button class="btn small" data-edit="${x.id}">Editar</button> <button class="btn small danger" data-del="${x.id}">Excluir</button></td>
     </tr>`).join("") + `</tbody></table>`;
   wrap.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
@@ -532,6 +624,11 @@ function renderTable() {
 
 /* ---------- Formulário ---------- */
 const $ = id => document.getElementById(id);
+$("flTec").onchange = () => { filt.tec = $("flTec").value; renderTable(); };
+$("flPt").onchange = () => { filt.pt = $("flPt").value; renderTable(); };
+$("flLoc").onchange = () => { filt.loc = $("flLoc").value; renderTable(); };
+$("flClear").onclick = () => { filt.tec = ""; filt.pt = ""; filt.loc = ""; renderTable(); };
+
 function renderFormOptions() {
   const d = day();
   const sel = $("fFront"), prev = sel.value;
@@ -541,12 +638,12 @@ function renderFormOptions() {
 }
 $("fType").innerHTML = Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 $("fFront").onchange = () => { $("newFrontWrap").hidden = $("fFront").value !== "__new__"; };
-$("fType").onchange = () => { if ($("fType").value === "lunch") $("fPeople").value = 0; };
+$("fType").onchange = () => { if ($("fType").value === "lunch") { $("fEl").value = 0; $("fMec").value = 0; $("fPt").value = ""; } };
 
 function showFormError(msg) { const el = $("formError"); el.hidden = !msg; el.textContent = msg || ""; }
 function resetForm(keepTimes) {
   $("fItem").value = ""; $("fPlace").value = ""; $("fName").value = ""; $("fMaterial").value = "";
-  $("fNewFront").value = "";
+  $("fNewFront").value = ""; $("fPt").value = "";
   if (!keepTimes) { $("fStart").value = hhmm(day().start); $("fEnd").value = hhmm(Math.min(day().start + 60, day().end)); }
   editingId = null;
   $("formTitle").textContent = "Adicionar atividade";
@@ -561,7 +658,8 @@ function startEdit(id) {
   $("fFront").value = x.front; $("newFrontWrap").hidden = true;
   $("fItem").value = x.item; $("fPlace").value = x.place; $("fName").value = x.name;
   $("fStart").value = hhmm(x.s); $("fEnd").value = hhmm(x.e);
-  $("fPeople").value = x.people; $("fType").value = x.type; $("fMaterial").value = x.material;
+  $("fEl").value = x.el; $("fMec").value = x.mec; $("fType").value = x.type; $("fPt").value = x.pt || "";
+  $("fMaterial").value = x.material;
   $("formTitle").textContent = "Editar atividade";
   $("btnSave").textContent = "Salvar alterações";
   $("btnCancel").hidden = false;
@@ -575,16 +673,19 @@ function saveActivity() {
   let front = $("fFront").value;
   if (front === "__new__") front = $("fNewFront").value.trim();
   const s = toMin($("fStart").value), e = toMin($("fEnd").value);
-  const people = parseInt($("fPeople").value);
+  const el = parseInt($("fEl").value) || 0, mec = parseInt($("fMec").value) || 0;
   const type = $("fType").value;
+  const pt = $("fPt").value;
   if (!front) return showFormError("Informe o nome da frente de trabalho.");
   if (!$("fName").value.trim()) return showFormError("Informe o nome da atividade.");
   if (isNaN(s) || isNaN(e)) return showFormError("Informe o horário de início e de fim.");
   if (e <= s) return showFormError("O horário de fim precisa ser depois do início.");
-  if (isNaN(people) || people < 0 || (people === 0 && type !== "lunch")) return showFormError("Informe a quantidade de técnicos (mínimo 1).");
+  if (el < 0 || mec < 0) return showFormError("A quantidade de técnicos não pode ser negativa.");
+  if (type !== "lunch" && el + mec < 1) return showFormError("Informe ao menos 1 técnico (elétrico ou mecânico).");
+  if (type !== "lunch" && !pt) return showFormError("Informe se é necessário PT (Sim ou Não).");
   snap();
   if (!d.fronts.includes(front)) d.fronts.push(front);
-  const data = { front, item: $("fItem").value.trim(), place: $("fPlace").value.trim(), name: $("fName").value.trim(), s, e, people, type, material: $("fMaterial").value.trim() };
+  const data = { front, item: $("fItem").value.trim(), place: $("fPlace").value.trim(), name: $("fName").value.trim(), s, e, el, mec, people: el + mec, type, pt: type === "lunch" ? "" : pt, material: $("fMaterial").value.trim() };
   if (editingId) {
     Object.assign(d.acts.find(v => v.id === editingId), data);
     resetForm(false);
@@ -603,7 +704,7 @@ $("form").addEventListener("keydown", ev => {
   if (ev.key === "Enter" && ev.target.tagName === "INPUT") { ev.preventDefault(); saveActivity(); }
 });
 
-/* ---------- Exportar planilha ---------- */
+/* ---------- Exportar (CSV e Excel) ---------- */
 function download(name, mime, content) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -611,23 +712,54 @@ function download(name, mime, content) {
   link.href = url; link.download = name; document.body.appendChild(link); link.click();
   setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 500);
 }
+const EXP_COLS = ["Frente", "Item", "Local", "Atividade", "Início", "Fim", "Téc. Elétricos", "Téc. Mecânicos", "Total de técnicos", "Tipo", "PT", "Execução", "Material"];
+const expRow = x => [x.front, x.item, x.place, x.name, hhmm(x.s), hhmm(x.e), x.type === "lunch" ? "" : x.el, x.type === "lunch" ? "" : x.mec, x.type === "lunch" ? "" : x.people, TYPES[x.type], ptLabel(x), "Área Desenergizada (AD)", x.material];
+const sortedActs = d => [...d.acts].sort((p, q) => p.s - q.s || d.fronts.indexOf(p.front) - d.fronts.indexOf(q.front));
+
 $("btnCsv").onclick = () => {
-  const cols = ["Parada", "Data", "Frente", "Item", "Local", "Atividade", "Início", "Fim", "Técnicos", "Tipo", "Execução", "Material"];
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const rows = [cols.map(q).join(";")];
-  state.days.forEach(d => [...d.acts].sort((x, y) => x.s - y.s).forEach(x =>
-    rows.push([d.name, brDate(d.date), x.front, x.item, x.place, x.name, hhmm(x.s), hhmm(x.e), x.people, TYPES[x.type], "Área Desenergizada (AD)", x.material].map(q).join(";"))));
+  const rows = [["Parada", "Data", ...EXP_COLS].map(q).join(";")];
+  state.days.forEach(d => sortedActs(d).forEach(x => rows.push([d.name, brDate(d.date), ...expRow(x)].map(q).join(";"))));
   download("cronograma_paradas.csv", "text/csv;charset=utf-8", "\ufeff" + rows.join("\r\n"));
+};
+
+function sheetName(d, used) {
+  let base = (d.name + (d.date ? " " + brDate(d.date).slice(0, 5).replace("/", "-") : "")).replace(/[:\\\/?*\[\]]/g, " ").trim().slice(0, 28) || "Parada";
+  let n = base, i = 2;
+  while (used.has(n.toLowerCase())) n = base.slice(0, 26) + " " + i++;
+  used.add(n.toLowerCase());
+  return n;
+}
+$("btnXlsx").onclick = () => {
+  if (window.XLSX) {
+    const wb = XLSX.utils.book_new(), used = new Set();
+    state.days.forEach(d => {
+      const aoa = [EXP_COLS, ...sortedActs(d).map(expRow)];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [14, 7, 24, 48, 8, 8, 14, 15, 16, 30, 14, 24, 50].map(w => ({ wch: w }));
+      XLSX.utils.book_append_sheet(wb, ws, sheetName(d, used));
+    });
+    XLSX.writeFile(wb, "cronograma_manutencao.xlsx");
+    showToast("Arquivo Excel gerado: uma aba para cada parada.");
+  } else {
+    // Plano B, caso a biblioteca do Excel não carregue: tabela HTML que o Excel abre normalmente.
+    let body = "";
+    state.days.forEach(d => {
+      body += `<h3>${esc(d.name)} ${esc(brDate(d.date))}</h3><table border="1"><tr>${EXP_COLS.map(c => `<th>${esc(c)}</th>`).join("")}</tr>`
+        + sortedActs(d).map(x => `<tr>${expRow(x).map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("") + `</table><br>`;
+    });
+    download("cronograma_manutencao.xls", "application/vnd.ms-excel", `<html><head><meta charset="UTF-8"></head><body>${body}</body></html>`);
+    showToast("Arquivo gerado no formato .xls (a biblioteca do Excel não carregou).");
+  }
 };
 $("btnPrint").onclick = () => window.print();
 
 /* ---------- Início ---------- */
 function renderAll() {
   renderTabs(); renderDayCfg(); renderGantt(); renderTable(); renderFormOptions();
-  if (!editingId) { /* mantém valores digitados */ }
 }
 (async function init() {
-  state = await load();
+  state = normalize(await load());
   renderAll();
   $("fStart").value = hhmm(day().start); $("fEnd").value = hhmm(day().start + 60);
   startPolling();
