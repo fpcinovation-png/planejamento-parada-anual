@@ -136,7 +136,7 @@
 
   <div class="cols">
     <div class="panel">
-      <h2 id="formTitle">Adicionar atividade</h2>
+      <h2 id="formTitle">Adicionar Atividade</h2>
       <div id="form">
         <div class="grid">
           <div class="field">
@@ -431,7 +431,7 @@ function renderTabs() {
 function renderDayCfg() {
   const d = day();
   document.getElementById("daycfg").innerHTML = `
-    <h2>Dados da parada</h2>
+    <h2>Dados da Manutenção</h2>
     <div class="grid g6">
       <div class="field"><label for="dName">Nome</label><input id="dName" value="${esc(d.name)}"></div>
       <div class="field"><label for="dDate">Data</label><input id="dDate" type="date" value="${esc(d.date)}"></div>
@@ -639,7 +639,7 @@ function resetForm(keepTimes) {
   $("fNewFront").value = ""; $("fPt").value = "";
   if (!keepTimes) { $("fStart").value = hhmm(day().start); $("fEnd").value = hhmm(Math.min(day().start + 60, day().end)); }
   editingId = null;
-  $("formTitle").textContent = "Adicionar atividade";
+  $("formTitle").textContent = "Adicionar Atividade";
   $("btnSave").textContent = "Adicionar";
   $("btnCancel").hidden = true;
   showFormError("");
